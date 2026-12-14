@@ -68,6 +68,20 @@ export class Menu {
     this._construirTienda();
     this._evitarAreasBoxity();
     this.ganarCreditos(0);
+
+    // Aviso pequeño del modo de edición rápida (tecla E).
+    this.aviso = el("div", "ctj-aviso");
+    this.aviso.hidden = true;
+    this.root.append(this.aviso);
+    this._avisoTimer = null;
+  }
+
+  /** Aviso pequeño en pantalla: modo E, rotación, duplicado, borrado… */
+  mostrarAviso(texto) {
+    this.aviso.textContent = texto;
+    this.aviso.hidden = false;
+    clearTimeout(this._avisoTimer);
+    this._avisoTimer = setTimeout(() => (this.aviso.hidden = true), 3_000);
   }
 
   // ------------------------------------------------------------- créditos

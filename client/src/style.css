@@ -342,6 +342,29 @@ body {
   min-width: 108px;
 }
 
+/* Aviso pequeño del modo de edición rápida (tecla E). */
+.ctj-aviso {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 118px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.9);
+  color: #ffd93d;
+  font-weight: 800;
+  font-size: 12px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ctj-aviso[hidden] {
+  display: none;
+}
+
 /* 2 · Dock compacto de piezas rápidas, abajo y centrado. */
 .ctj-dock {
   position: absolute;

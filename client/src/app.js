@@ -69,6 +69,7 @@ async function boot() {
   });
   engine.onSeleccion = (bloque) => menu.alSeleccionar(bloque);
   engine.onProyeccion = (proyeccion) => menu.moverFlotantes(proyeccion);
+  engine.onAviso = (texto) => menu.mostrarAviso(texto);
 
   sdk.auth.onUserChanged((user) => hud.setUser(user));
   hud.setUser(sdk.auth.getUser());

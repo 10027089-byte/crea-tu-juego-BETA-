@@ -18,6 +18,14 @@ const RADIO_JUGADOR = 0.45;
 const LIMITE_PIEZAS = 2000;
 const VELOCIDAD_VUELO = 12;
 const VELOCIDAD_VUELO_RAPIDA = 24;
+const PASO = 0.5;
+const ROTACION_RAPIDA = Math.PI / 4;
+
+/** Modos del ciclo con la tecla E (índice 0 = Mover). */
+const MODOS_E = ["Mover", "Más largo (Z)", "Más ancho (X)", "Más alto (Y)"];
+const GIZMO_POR_MODO = ["translate", "translate", "scale", "scale", "scale"];
+
+const snap05 = (valor) => Math.round(valor / PASO) * PASO;
 
 /** Catálogo del dock de piezas rápidas, por categoría. */
 export const PIEZAS = [
@@ -108,6 +116,11 @@ export class MotorJuego {
     this._movio = false;
     this._sobreGizmo = false;
     this._ultimo = { x: 0, y: 0 };
+
+    // Edición rápida con la tecla E: ciclo de modos + flechas/touchpad.
+    this.ajuste = { modo: -1 };
+    this.onAviso = null;
+
     this._bindEditor();
   }
 
@@ -365,7 +378,13 @@ export class MotorJuego {
   _bindTeclasVuelo() {
     window.addEventListener("keydown", (event) => {
       if (event.target?.closest?.("input, textarea, select")) return;
-      if (this.estado === "edicion") this.vuelo.teclas.add(event.code);
+      if (this.estado !== "edicion") return;
+      // Con pieza seleccionada, E y las flechas editan; sin selección, vuelan.
+      if (this._atajoEdicion(event)) {
+        event.preventDefault();
+        return;
+      }
+      this.vuelo.teclas.add(event.code);
     });
     window.addEventListener("keyup", (event) => this.vuelo.teclas.delete(event.code));
     window.addEventListener("blur", () => this.vuelo.teclas.clear());
@@ -420,6 +439,123 @@ export class MotorJuego {
       if (clicSinGiro && !this._sobreGizmo) this._clicSeleccion(event);
       this._sobreGizmo = false;
     });
+    // Deslizar dos dedos en el touchpad llega como wheel: ajuste paso a paso.
+    canvas.addEventListener("wheel", (event) => {
+      if (this.estado !== "edicion" || !this.mapa.seleccionado || this.ajuste.modo < 0) return;
+      event.preventDefault();
+      if (Math.abs(event.deltaY) >= Math.abs(event.deltaX)) this._pasoAjuste(event.deltaY < 0 ? "arriba" : "abajo");
+      else this._pasoAjuste(event.deltaX < 0 ? "izquierda" : "derecha");
+    }, { passive: false });
+  }
+
+  // ------------------------------------------------- edición rápida (tecla E)
+
+  /** Devuelve true si consumió la tecla como atajo del editor. */
+  _atajoEdicion(event) {
+    const bloque = this.mapa.seleccionado ? this.mapa.bloques.get(this.mapa.seleccionado) : null;
+    if (!bloque) {
+      if (event.code === "KeyE" && this.ajuste.modo >= 0) {
+        this.ajuste.modo = -1;
+        this.onAviso?.("Modo edición rápida: apagado (selecciona una pieza)");
+      }
+      return false;
+    }
+    switch (event.code) {
+      case "KeyE":
+        this._ciclarModo();
+        return true;
+      case "KeyR":
+        bloque.rotY += ROTACION_RAPIDA;
+        this._sincronizarBloqueAjustado(bloque);
+        this.onAviso?.(`Rotación 45° · ${((Math.round(THREE.MathUtils.radToDeg(bloque.rotY)) % 360) + 360) % 360}°`);
+        return true;
+      case "KeyC":
+        this._duplicarSeleccion(bloque);
+        return true;
+      case "KeyX":
+      case "Delete":
+      case "Backspace":
+        this.borrarSeleccion();
+        this.onAviso?.("Pieza eliminada");
+        return true;
+      default:
+        break;
+    }
+    if (this.ajuste.modo >= 0) {
+      const direccion = { ArrowUp: "arriba", ArrowDown: "abajo", ArrowLeft: "izquierda", ArrowRight: "derecha" }[event.code];
+      if (direccion) {
+        this._pasoAjuste(direccion);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  _ciclarModo() {
+    this.ajuste.modo = (this.ajuste.modo + 1) % MODOS_E.length;
+    this.gizmo.setMode(GIZMO_POR_MODO[this.ajuste.modo + 1] ?? "translate");
+    this._avisoModo();
+  }
+
+  _avisoModo() {
+    const bloque = this.mapa.seleccionado ? this.mapa.bloques.get(this.mapa.seleccionado) : null;
+    const modo = this.ajuste.modo;
+    const valores = bloque
+      ? modo === 0
+        ? `x ${snap05(bloque.x)} · z ${snap05(bloque.z)}`
+        : modo === 1
+          ? `largo ${snap05(bloque.sz)}`
+          : modo === 2
+            ? `ancho ${snap05(bloque.sx)}`
+            : `alto ${snap05(bloque.sy)}`
+      : "";
+    this.onAviso?.(`E · ${modo + 1}/4 ${MODOS_E[modo]} — flechas o touchpad (${valores})`);
+  }
+
+  /** Un paso de 0.5 con imán de cuadrícula: mueve o estira sin mantener clic. */
+  _pasoAjuste(direccion) {
+    const bloque = this.mapa.seleccionado ? this.mapa.bloques.get(this.mapa.seleccionado) : null;
+    if (!bloque || this.ajuste.modo < 0) return;
+    const signo = direccion === "arriba" || direccion === "derecha" ? 1 : -1;
+    switch (this.ajuste.modo) {
+      case 0:
+        if (direccion === "izquierda" || direccion === "derecha") bloque.x = snap05(bloque.x + signo * PASO);
+        else bloque.z = snap05(bloque.z + signo * PASO);
+        break;
+      case 1:
+        bloque.sz = Math.max(PASO, snap05(bloque.sz + signo * PASO));
+        break;
+      case 2:
+        bloque.sx = Math.max(PASO, snap05(bloque.sx + signo * PASO));
+        break;
+      case 3:
+        bloque.sy = Math.max(PASO, snap05(bloque.sy + signo * PASO));
+        bloque.y = snap05(bloque.y + signo * PASO / 2);
+        break;
+      default:
+        return;
+    }
+    this._sincronizarBloqueAjustado(bloque);
+    this._avisoModo();
+  }
+
+  /** Escribe la pieza ajustada en su matriz instanciada y realinea el gizmo. */
+  _sincronizarBloqueAjustado(bloque) {
+    this.mapa.aplicarMatriz(bloque);
+    this.proxy.position.set(bloque.x, bloque.y, bloque.z);
+    this.proxy.scale.set(bloque.sx, bloque.sy, bloque.sz);
+    this.proxy.rotation.set(bloque.rotX, bloque.rotY, bloque.rotZ);
+  }
+
+  _duplicarSeleccion(bloque) {
+    if (bloque.kind === "spawn") {
+      this.hud.toast("Solo puede haber un pad de Spawn: muévelo con E");
+      return;
+    }
+    const { id, kind, ...datos } = bloque;
+    const clonId = this.mapa.agregar({ ...datos, x: bloque.x + bloque.sx + PASO });
+    this.seleccionar(clonId);
+    this.hud.toast("Pieza duplicada");
   }
 
   _clicSeleccion(event) {
