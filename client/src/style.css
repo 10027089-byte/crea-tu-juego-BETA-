@@ -1,0 +1,269 @@
+/*
+ * UI kit (reference: Boxity's Growden hub). Restyle the game within these tokens and
+ * components instead of inventing a new look: chunky game buttons with a hard drop
+ * shadow, dark translucent pills for info, heavy type. Avoid the generic AI look:
+ * no gradient blobs, glassmorphism everywhere, emoji icons or thin pastel cards.
+ */
+:root {
+  --ui-ink: #ffffff;
+  --ui-ink-dark: #1e293b;
+  --ui-pill: rgba(15, 23, 42, 0.72);
+  --ui-panel: rgba(15, 23, 42, 0.85);
+  --ui-primary: #1a9bff;
+  --ui-primary-edge: #0a6fd6;
+  --ui-primary-shadow: #0a5cb3;
+  --ui-shop: #a855f7;
+  --ui-shop-edge: #7e22ce;
+  --ui-reward: #22c55e;
+  --ui-reward-edge: #15803d;
+  --ui-light: #ffffff;
+  --ui-light-edge: #cbd5e1;
+  --ui-radius: 14px;
+  --ui-font: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #9fd3ff;
+  font-family: var(--ui-font);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#app,
+#app canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+}
+
+#hud button,
+#hud .hud-error,
+#hud .joystick {
+  pointer-events: auto;
+}
+
+/* Top-right: Boxity's toolbar and chat own the top-left corner (Platform UI rules). */
+.hud-corner {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: min(60vw, 420px);
+}
+
+.hud-top,
+.hud-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  align-items: center;
+}
+
+.hud-actions {
+  margin-top: 8px;
+}
+
+.hud-account,
+.hud-coins,
+.hud-event,
+.hud-status {
+  background: var(--ui-pill);
+  color: var(--ui-ink);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* The game button: thick edge, hard drop shadow, pressed state. Variants only change colours. */
+.hud-button {
+  --edge: var(--ui-light-edge);
+  border: 3px solid var(--edge);
+  border-radius: var(--ui-radius);
+  padding: 8px 16px;
+  font: 800 15px/1.1 var(--ui-font);
+  letter-spacing: 0.3px;
+  background: var(--ui-light);
+  color: var(--ui-ink-dark);
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--edge), 0 8px 16px rgba(0, 0, 0, 0.25);
+  transition: transform 80ms ease, box-shadow 80ms ease;
+}
+
+.hud-button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--edge), 0 4px 10px rgba(0, 0, 0, 0.25);
+}
+
+.hud-button:focus-visible {
+  outline: 3px solid var(--ui-ink);
+  outline-offset: 2px;
+}
+
+.hud-primary,
+.hud-retry {
+  --edge: var(--ui-primary-edge);
+  background: var(--ui-primary);
+  color: var(--ui-ink);
+}
+
+.hud-shop {
+  --edge: var(--ui-shop-edge);
+  background: var(--ui-shop);
+  color: var(--ui-ink);
+}
+
+.hud-ad {
+  --edge: var(--ui-reward-edge);
+  background: var(--ui-reward);
+  color: var(--ui-ink);
+}
+
+/* A big call to action (Play, Start round): the same button, larger. */
+.hud-big {
+  padding: 16px 40px;
+  font-size: clamp(28px, 6vw, 48px);
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  border-width: 5px;
+  border-radius: 18px;
+  box-shadow: 0 8px 0 var(--edge), 0 14px 30px rgba(0, 0, 0, 0.35);
+}
+
+/* A panel for menus, results and dialogs. */
+.hud-panel {
+  background: var(--ui-panel);
+  color: var(--ui-ink);
+  border-radius: 18px;
+  padding: 18px 20px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.hud-status {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.hud-status:empty {
+  display: none;
+}
+
+.hud-toasts {
+  position: absolute;
+  top: max(64px, calc(env(safe-area-inset-top) + 64px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 6px;
+}
+
+.hud-toast {
+  background: var(--ui-panel);
+  color: var(--ui-ink);
+  padding: 8px 14px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 14px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+
+.hud-error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  background: var(--ui-panel);
+  color: var(--ui-ink);
+  text-align: center;
+  font-weight: 600;
+}
+
+.hud-error[hidden] {
+  display: none;
+}
+
+.joystick,
+.jump-button {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .joystick {
+    display: block;
+    position: absolute;
+    left: max(24px, env(safe-area-inset-left));
+    bottom: max(24px, env(safe-area-inset-bottom));
+    width: 128px;
+    height: 128px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.25);
+    border: 2px solid rgba(255, 255, 255, 0.6);
+    touch-action: none;
+  }
+
+  .joystick-knob {
+    position: absolute;
+    left: 40px;
+    top: 40px;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.85);
+  }
+
+  .jump-button {
+    display: block;
+    position: absolute;
+    right: max(24px, env(safe-area-inset-right));
+    bottom: max(32px, env(safe-area-inset-bottom));
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    border: 0;
+    background: rgba(255, 255, 255, 0.85);
+    font-weight: 800;
+    font-size: 16px;
+    color: #1e293b;
+    pointer-events: auto;
+    touch-action: none;
+  }
+}
+
+/* A live Boxity event's effect ("2× Coins"); Boxity draws the event banner itself. */
+.hud-event {
+  background: #ffcc33;
+  color: #3a2a00;
+}
+
+.hud-event[hidden] {
+  display: none;
+}
