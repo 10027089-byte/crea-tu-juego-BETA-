@@ -205,6 +205,36 @@ export class MotorJuego {
     return this.mapa.cargarJSON(json);
   }
 
+  /**
+   * Construye en Three.js las piezas que devuelve la IA Ayudadora:
+   * { tipo, x, y, z, ancho, alto, largo, rotY, color, opcion }.
+   * tipo admite cubo (o cualquier caja: plataforma, pared…), cilindro, esfera y spawn.
+   */
+  cargarPiezasIA(piezas) {
+    if (!Array.isArray(piezas)) return 0;
+    this.mapa.limpiar();
+    let cargados = 0;
+    const escala = (valor) => Math.min(20, Math.max(0.2, Number(valor) || 1));
+    for (const dato of piezas.slice(0, LIMITE_PIEZAS)) {
+      if (typeof dato?.x !== "number" || typeof dato?.y !== "number" || typeof dato?.z !== "number") continue;
+      const tipo = String(dato.tipo ?? "cubo").toLowerCase();
+      if (tipo === "spawn") {
+        this.mapa.agregarSpawn({ x: dato.x, y: dato.y, z: dato.z, ry: Number(dato.rotY) || 0 });
+      } else {
+        this.mapa.agregar({
+          forma: tipo === "cilindro" || tipo === "esfera" ? tipo : "cubo",
+          x: dato.x, y: dato.y, z: dato.z,
+          sx: escala(dato.ancho), sy: escala(dato.alto), sz: escala(dato.largo),
+          rotY: Number(dato.rotY) || 0,
+          color: Number(dato.color) || 0x8fd16f,
+          opcion: typeof dato.opcion === "string" ? dato.opcion : null,
+        });
+      }
+      cargados++;
+    }
+    return cargados;
+  }
+
   aJSON() {
     return this.mapa.aJSON();
   }

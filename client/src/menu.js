@@ -19,6 +19,9 @@ const CLAVE_CREDITOS = "ctj-creditos-ia";
 const COSTE_IA = 2;
 const GAP = 8;
 
+/** Servicio propio del desarrollador que genera las piezas (Cloudflare Worker). */
+const URL_IA = "https://ia-boxity.10027089.workers.dev";
+
 /** Planes de Créditos IA que se pagan con Gems de Boxity (Legion.SDK.bux). */
 const PLANES = [
   { id: "creditos-100", nombre: "Bolsa Inicial", creditos: 100, gems: 50 },
@@ -365,7 +368,7 @@ export class Menu {
     return burbuja;
   }
 
-  enviarPrompt() {
+  async enviarPrompt() {
     const prompt = this.entradaIA.value.trim();
     if (!prompt) return;
     if (!this.gastarCreditos(COSTE_IA)) return;
@@ -375,10 +378,36 @@ export class Menu {
     usuario.textContent = prompt;
     this.mensajes.append(usuario);
 
-    const { mapa, modo, resumen } = this._generarMapa(prompt);
-    const cargados = this.engine.cargarMapa(mapa);
-    if (modo) this.setModo(modo);
-    this.mensajes.append(this._burbujaIA(`${resumen} Cargué ${cargados} piezas.`));
+    let respuesta = null;
+    try {
+      const response = await fetch(URL_IA, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt,
+          modo: this.engine.modo.id,
+          maxJugadores: this.engine.jugadores,
+          piezasActuales: this.engine.aJSON().bloques,
+        }),
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      respuesta = await response.json();
+    } catch (error) {
+      console.warn("[ia]", error?.message ?? error);
+    }
+
+    if (respuesta && Array.isArray(respuesta.piezas) && respuesta.piezas.length) {
+      const cargados = this.engine.cargarPiezasIA(respuesta.piezas);
+      this.mensajes.append(this._burbujaIA(respuesta.mensaje || `Listo: ${cargados} piezas en el mapa.`));
+    } else {
+      // Sin respuesta del servicio (preview sin red, worker frío…): generador local.
+      this.ganarCreditos(COSTE_IA);
+      const { mapa, modo, resumen } = this._generarMapa(prompt);
+      const cargados = this.engine.cargarMapa(mapa);
+      if (modo) this.setModo(modo);
+      this.mensajes.append(this._burbujaIA(`${respuesta?.mensaje ?? ""} ${resumen} Cargué ${cargados} piezas (generador local).`.trim()));
+    }
     this.mensajes.scrollTop = this.mensajes.scrollHeight;
   }
 
