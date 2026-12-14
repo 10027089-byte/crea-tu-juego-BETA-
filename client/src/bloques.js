@@ -1,37 +1,54 @@
 /**
- * Bloques 3D de Crea tu Juego (Beta): creación, selección, edición y
- * optimización. Cada color comparte geometría y material, y sus bloques se
- * dibujan con un InstancedMesh (un draw call por color, no por bloque).
- * El mapa completo viaja como JSON: es el formato que genera la IA Ayudadora.
+ * Piezas 3D de Crea tu Juego (Beta): creación, selección, edición con gizmos y
+ * optimización. Cada combinación forma+color comparte geometría y material, y
+ * sus piezas se dibujan con un InstancedMesh (un draw call por grupo, no por
+ * pieza). El mapa viaja como JSON: es el formato que genera la IA Ayudadora.
  */
 import * as THREE from "three";
 import { opcionPorId } from "./opciones";
 
 export const GRID = 1;
 
+/** Geometrías unitarias compartidas: la escala de cada pieza las dimensiona. */
+export const FORMAS = ["cubo", "cilindro", "esfera"];
+
 /**
- * Un bloque colocado. `y` es el centro; la base del bloque es y - altura/2.
- * `opcion` es el id de opciones.js que define su efecto (rebote, lava, etc.).
+ * Un bloque colocado. x/y/z es el centro; el tamaño viene de sx/sy/sz sobre la
+ * geometría unitaria y `rot` es la rotación en radianes (gizmo de rotación).
  */
 export class MapaDeBloques {
   constructor(scene) {
     this.scene = scene;
     this.bloques = new Map();
     this.siguienteId = 1;
+    this.geometrias = new Map();
+    this.materiales = new Map();
     this.grupos = new Map();
     this.sucio = new Set();
-    this.geometria = new THREE.BoxGeometry(1, 1, 1);
-    this.materiales = new Map();
+    this.spawn = null;
+    this.seleccionado = null;
     this.raycastables = [];
 
-    const edges = new THREE.EdgesGeometry(this.geometria);
     this.resaltado = new THREE.LineSegments(
-      edges,
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
       new THREE.LineBasicMaterial({ color: 0x000000 }),
     );
     this.resaltado.visible = false;
     this.resaltado.renderOrder = 5;
     scene.add(this.resaltado);
+  }
+
+  geometria(forma) {
+    let geometria = this.geometrias.get(forma);
+    if (!geometria) {
+      geometria = forma === "cilindro"
+        ? new THREE.CylinderGeometry(0.5, 0.5, 1, 24)
+        : forma === "esfera"
+          ? new THREE.SphereGeometry(0.5, 24, 16)
+          : new THREE.BoxGeometry(1, 1, 1);
+      this.geometrias.set(forma, geometria);
+    }
+    return geometria;
   }
 
   material(hex) {
@@ -43,31 +60,48 @@ export class MapaDeBloques {
     return material;
   }
 
-  /** Coloca un bloque en la cuadrícula y devuelve su id. */
-  agregar({ x, y, z, tamaño = 1, color = 0x8fd16f, opcion = null }) {
+  /** Coloca una pieza en la cuadrícula y devuelve su id. */
+  agregar({ forma = "cubo", x, y, z, sx = 1, sy = 1, sz = 1, rotX = 0, rotY = 0, rotZ = 0, color = 0x8fd16f, opcion = null, kind = "pieza" }) {
     const efecto = opcion ? opcionPorId(opcion) : null;
     const bloque = {
       id: this.siguienteId++,
+      kind,
+      forma: FORMAS.includes(forma) ? forma : "cubo",
       x: Math.round(x / GRID) * GRID,
-      y: Math.round(y / GRID) * GRID,
+      y: y,
       z: Math.round(z / GRID) * GRID,
-      tamaño,
+      sx, sy, sz,
+      rotX, rotY, rotZ,
       color,
       opcion: efecto ? efecto.id : null,
-      tipo: efecto ? efecto.tipo : "solido",
+      tipo: kind === "spawn" ? "spawn" : efecto ? efecto.tipo : "solido",
       fuerza: efecto ? efecto.params?.fuerza ?? 1 : 1,
     };
     this.bloques.set(bloque.id, bloque);
-    this.sucio.add(bloque.color);
+    this.sucio.add(this._clave(bloque));
     this.reconstruir();
     return bloque.id;
+  }
+
+  /** El pad de SpawnLocation: define dónde aparece el avatar al probar o morir. */
+  agregarSpawn({ x, y, z, ry = 0 }) {
+    const id = this.agregar({
+      x, y, z,
+      sx: 2.4, sy: 0.3, sz: 2.4,
+      rotY: ry,
+      color: 0x40e0d0,
+      kind: "spawn",
+    });
+    this.spawn = { x, y: y + 0.15, z, ry, bloqueId: id };
+    return id;
   }
 
   eliminar(id) {
     const bloque = this.bloques.get(id);
     if (!bloque) return;
     this.bloques.delete(id);
-    this.sucio.add(bloque.color);
+    if (this.spawn?.bloqueId === id) this.spawn = null;
+    this.sucio.add(this._clave(bloque));
     if (this.seleccionado === id) this.setSeleccion(null);
     this.reconstruir();
   }
@@ -79,6 +113,7 @@ export class MapaDeBloques {
     }
     this.grupos.clear();
     this.bloques.clear();
+    this.spawn = null;
     this.sucio.clear();
     this.setSeleccion(null);
     this.reconstruir();
@@ -96,44 +131,71 @@ export class MapaDeBloques {
       this.seleccionado = null;
       return;
     }
+    const caja = this.aabb(bloque);
     this.resaltado.position.set(bloque.x, bloque.y, bloque.z);
-    this.resaltado.scale.setScalar(bloque.tamaño * 1.02);
+    this.resaltado.scale.set(caja.hx * 2.03, caja.hy * 2.03, caja.hz * 2.03);
     this.resaltado.visible = true;
   }
 
-  /** Rebuild de los grupos marcados como sucios: barato para cientos de bloques. */
+  _clave(bloque) {
+    return `${bloque.forma}:${bloque.color}`;
+  }
+
+  _compone(bloque, matrix) {
+    matrix.compose(
+      new THREE.Vector3(bloque.x, bloque.y, bloque.z),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(bloque.rotX, bloque.rotY, bloque.rotZ)),
+      new THREE.Vector3(bloque.sx, bloque.sy, bloque.sz),
+    );
+    return matrix;
+  }
+
+  /** Actualiza la matriz de una sola pieza: barato durante el arrastre del gizmo. */
+  aplicarMatriz(bloque) {
+    const grupo = this.grupos.get(this._clave(bloque));
+    if (!grupo) return;
+    const index = grupo.ids.indexOf(bloque.id);
+    if (index < 0) return;
+    const matrix = new THREE.Matrix4();
+    this._compone(bloque, matrix);
+    grupo.mesh.setMatrixAt(index, matrix);
+    grupo.mesh.instanceMatrix.needsUpdate = true;
+    if (this.seleccionado === bloque.id) this.setSeleccion(bloque.id);
+  }
+
   reconstruir() {
-    for (const hex of this.sucio) this.reconstruirColor(hex);
+    for (const clave of this.sucio) this.reconstruirGrupo(clave);
     this.sucio.clear();
     this.raycastables = [...this.grupos.values()].map((grupo) => grupo.mesh);
   }
 
-  reconstruirColor(hex) {
-    const previo = this.grupos.get(hex);
+  reconstruirGrupo(clave) {
+    const previo = this.grupos.get(clave);
     if (previo) {
       this.scene.remove(previo.mesh);
       previo.mesh.dispose();
-      this.grupos.delete(hex);
+      this.grupos.delete(clave);
     }
-    const delColor = [...this.bloques.values()].filter((b) => b.color === hex);
-    if (!delColor.length) return;
-    const capacidad = Math.max(64, 2 ** Math.ceil(Math.log2(delColor.length * 2)));
-    const mesh = new THREE.InstancedMesh(this.geometria, this.material(hex), capacidad);
-    mesh.count = delColor.length;
+    const [forma, colorHex] = clave.split(":");
+    const color = Number(colorHex);
+    const delGrupo = [...this.bloques.values()].filter((b) => this._clave(b) === clave);
+    if (!delGrupo.length) return;
+    const capacidad = Math.max(64, 2 ** Math.ceil(Math.log2(delGrupo.length * 2)));
+    const mesh = new THREE.InstancedMesh(this.geometria(forma), this.material(color), capacidad);
+    mesh.count = delGrupo.length;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     const matrix = new THREE.Matrix4();
     const ids = [];
-    delColor.forEach((bloque, index) => {
-      matrix.makeScale(bloque.tamaño, bloque.tamaño, bloque.tamaño);
-      matrix.setPosition(bloque.x, bloque.y, bloque.z);
+    delGrupo.forEach((bloque, index) => {
+      this._compone(bloque, matrix);
       mesh.setMatrixAt(index, matrix);
       ids.push(bloque.id);
     });
     mesh.instanceMatrix.needsUpdate = true;
     mesh.matrixAutoUpdate = false;
     this.scene.add(mesh);
-    this.grupos.set(hex, { mesh, ids });
+    this.grupos.set(clave, { mesh, ids });
   }
 
   /** Resuelve un resultado de raycast (mesh + instanceId) al bloque. */
@@ -146,42 +208,60 @@ export class MapaDeBloques {
     return null;
   }
 
-  /** La altura del bloque más alto bajo (x, z) cuya cima esté a y o menos. */
+  /** Semi-extentes del AABB de la pieza (aproximadas con rotación). */
+  aabb(bloque) {
+    const cosY = Math.abs(Math.cos(bloque.rotY));
+    const sinY = Math.abs(Math.sin(bloque.rotY));
+    const hx = (bloque.sx * cosY + bloque.sz * sinY) / 2;
+    const hz = (bloque.sx * sinY + bloque.sz * cosY) / 2;
+    let hy = bloque.sy / 2;
+    const inclinada = Math.abs(bloque.rotX) > 0.01 || Math.abs(bloque.rotZ) > 0.01;
+    if (inclinada) {
+      const largo = Math.max(bloque.sx, bloque.sz);
+      const angulo = Math.max(Math.abs(bloque.rotX), Math.abs(bloque.rotZ));
+      hy = (bloque.sy * Math.abs(Math.cos(angulo)) + largo * Math.abs(Math.sin(angulo))) / 2;
+    }
+    return { hx, hy, hz };
+  }
+
+  /** La altura de la pieza más alta bajo (x, z) cuya cima esté a y o menos. */
   superficieBajo(x, z, y) {
     let mejor = -Infinity;
     for (const bloque of this.bloques.values()) {
-      const mitad = bloque.tamaño / 2;
-      if (x < bloque.x - mitad || x > bloque.x + mitad) continue;
-      if (z < bloque.z - mitad || z > bloque.z + mitad) continue;
-      const cima = bloque.y + mitad;
+      const caja = this.aabb(bloque);
+      if (x < bloque.x - caja.hx || x > bloque.x + caja.hx) continue;
+      if (z < bloque.z - caja.hz || z > bloque.z + caja.hz) continue;
+      const cima = bloque.y + caja.hy;
       if (cima <= y + 0.05 && cima > mejor) mejor = cima;
     }
     return mejor;
   }
 
-  /**
-   * Bloques cuyo AABB toca la posición del jugador (un punto con radio).
-   * Solo los interactivos importan para las reglas del modo prueba.
-   */
+  /** Piezas cuyo AABB toca la posición del jugador (un punto con radio). */
   interactivosEn(posicion, radio = 0.6) {
     const tocados = [];
     for (const bloque of this.bloques.values()) {
       if (bloque.tipo === "solido") continue;
-      const mitad = bloque.tamaño / 2;
+      const caja = this.aabb(bloque);
       if (
-        posicion.x > bloque.x - mitad - radio && posicion.x < bloque.x + mitad + radio &&
-        posicion.z > bloque.z - mitad - radio && posicion.z < bloque.z + mitad + radio &&
-        posicion.y > bloque.y - mitad - radio && posicion.y < bloque.y + mitad + radio * 2
+        posicion.x > bloque.x - caja.hx - radio && posicion.x < bloque.x + caja.hx + radio &&
+        posicion.z > bloque.z - caja.hz - radio && posicion.z < bloque.z + caja.hz + radio &&
+        posicion.y > bloque.y - caja.hy - radio && posicion.y < bloque.y + caja.hy + radio * 2
       ) tocados.push(bloque);
     }
     return tocados;
   }
 
+  centro(bloque) {
+    return new THREE.Vector3(bloque.x, bloque.y, bloque.z);
+  }
+
   aJSON() {
     return {
-      version: 1,
-      bloques: [...this.bloques.values()].map(({ x, y, z, tamaño, color, opcion }) => ({
-        x, y, z, tamaño, color, opcion,
+      version: 2,
+      spawn: this.spawn ? { x: this.spawn.x, y: this.spawn.y, z: this.spawn.z, ry: this.spawn.ry } : null,
+      bloques: [...this.bloques.values()].map(({ forma, x, y, z, sx, sy, sz, rotX, rotY, rotZ, color, opcion }) => ({
+        forma, x, y, z, sx, sy, sz, rotX, rotY, rotZ, color, opcion,
       })),
     };
   }
@@ -192,14 +272,23 @@ export class MapaDeBloques {
     let cargados = 0;
     for (const dato of json.bloques.slice(0, 2000)) {
       if (typeof dato.x !== "number" || typeof dato.y !== "number" || typeof dato.z !== "number") continue;
-      this.agregar({
-        x: dato.x, y: dato.y, z: dato.z,
-        tamaño: Math.min(4, Math.max(0.5, Number(dato.tamaño) || 1)),
-        color: Number(dato.color) || 0x8fd16f,
-        opcion: typeof dato.opcion === "string" ? dato.opcion : null,
-      });
+      if (dato.forma === "spawn" || dato.kind === "spawn") {
+        this.agregarSpawn({ x: dato.x, y: dato.y, z: dato.z, ry: dato.rotY || dato.ry || 0 });
+      } else {
+        this.agregar({
+          forma: dato.forma ?? "cubo",
+          x: dato.x, y: dato.y, z: dato.z,
+          sx: dato.sx ?? dato.tamaño ?? 1,
+          sy: dato.sy ?? dato.tamaño ?? 1,
+          sz: dato.sz ?? dato.tamaño ?? 1,
+          rotX: dato.rotX ?? 0, rotY: dato.rotY ?? 0, rotZ: dato.rotZ ?? 0,
+          color: Number(dato.color) || 0x8fd16f,
+          opcion: typeof dato.opcion === "string" ? dato.opcion : null,
+        });
+      }
       cargados++;
     }
+    if (json.spawn) this.agregarSpawn(json.spawn);
     return cargados;
   }
 }

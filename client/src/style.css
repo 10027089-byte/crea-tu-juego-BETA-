@@ -269,7 +269,9 @@ body {
 }
 
 /* ============================================================
-   Crea tu Juego (Beta): editor UI (menu.js)
+   Crea tu Juego (Beta): editor redesign (menu.js + game.js)
+   1 barra superior minimalista · 2 dock de piezas · 3 gizmo
+   4 paneles flotantes a los lados de la pieza seleccionada
    ============================================================ */
 
 .ctj-root {
@@ -284,107 +286,173 @@ body {
   pointer-events: auto;
 }
 
-/* Barra superior: centrada, debajo de las áreas reservadas de Boxity. */
+/* 1 · Barra superior minimalista, bajo la barra nativa de Boxity. */
 .ctj-topbar {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  top: 8px;
+  top: 65px;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
   gap: 8px;
-  max-width: min(96vw, 900px);
-  padding: 8px 12px;
-  background: rgba(15, 23, 42, 0.82);
-  border-radius: 16px;
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+  padding: 6px 10px;
+  background: rgba(15, 23, 42, 0.85);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  max-width: calc(100vw - 24px);
 }
 
-.ctj-modos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.ctj-modo {
+.ctj-modo-select {
   border: 0;
   border-radius: 10px;
-  padding: 6px 10px;
+  padding: 7px 8px;
   font-weight: 800;
-  font-size: 12px;
-  color: #e2e8f0;
-  background: rgba(255, 255, 255, 0.08);
-  cursor: pointer;
-  border-bottom: 3px solid transparent;
-}
-
-.ctj-modo.activa {
+  font-size: 13px;
+  background: rgba(255, 255, 255, 0.1);
   color: #fff;
-  background: var(--modo-color, #ff6b6b);
-  border-bottom-color: rgba(0, 0, 0, 0.35);
+  cursor: pointer;
 }
 
 .ctj-jugadores {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 6px;
+  gap: 6px;
+  padding: 0 4px;
 }
 
 .ctj-jugadores-n {
   font-weight: 800;
   font-size: 12px;
   color: #e2e8f0;
-  min-width: 52px;
+  min-width: 38px;
   text-align: center;
 }
 
 .ctj-jugadores input[type="range"] {
-  width: 120px;
+  width: 90px;
   accent-color: #ffd93d;
-}
-
-.ctj-prueba {
-  min-width: 120px;
 }
 
 .ctj-creditos {
   cursor: default;
+  white-space: nowrap;
 }
 
-.ctj-gems {
-  cursor: pointer;
+.ctj-prueba {
+  min-width: 108px;
 }
 
-.ctj-toggles {
-  display: none;
-  gap: 4px;
-}
-
-/* Paneles laterales del creador. */
-.ctj-panel {
+/* 2 · Dock compacto de piezas rápidas, abajo y centrado. */
+.ctj-dock {
   position: absolute;
-  top: var(--ctj-panel-top, 76px);
-  bottom: 16px;
-  width: 280px;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(12px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  padding: 6px 8px;
+  background: rgba(15, 23, 42, 0.85);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  max-width: calc(100vw - 24px);
+  overflow-x: auto;
+}
+
+.ctj-dock-grupo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.ctj-dock-grupo:last-child {
+  border-right: 0;
+}
+
+.ctj-dock-cat {
+  font-size: 16px;
+  margin-right: 2px;
+}
+
+.ctj-pieza {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  border-radius: 10px;
+  padding: 6px 8px;
+  font-weight: 800;
+  font-size: 11px;
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ctj-pieza:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.ctj-pieza-icono {
+  font-size: 13px;
+}
+
+/* 3 y 4 · Flotantes proyectados sobre la pieza seleccionada. */
+.ctj-toolbar[hidden],
+.ctj-flotante[hidden] {
+  display: none;
+}
+
+.ctj-toolbar {
+  position: absolute;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: rgba(15, 23, 42, 0.92);
+  border-radius: 12px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+.ctj-gizmo-btn {
+  border: 0;
+  border-radius: 9px;
+  padding: 5px 8px;
+  font-weight: 800;
+  font-size: 11px;
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ctj-gizmo-btn.activa {
+  background: #ffd93d;
+  color: #101828;
+}
+
+.ctj-gizmo-btn.ctj-peligro {
+  background: rgba(255, 107, 107, 0.25);
+}
+
+.ctj-gizmo-btn.ctj-peligro:hover {
+  background: #ff6b6b;
+  color: #fff;
+}
+
+.ctj-flotante {
+  position: absolute;
+  width: 250px;
+  max-height: 300px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  background: rgba(15, 23, 42, 0.88);
-  border-radius: 16px;
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+  gap: 6px;
+  padding: 10px;
+  background: rgba(15, 23, 42, 0.9);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
   overflow: hidden;
-}
-
-.ctj-izquierda {
-  left: 12px;
-}
-
-.ctj-derecha {
-  right: 12px;
 }
 
 .ctj-panel-cabecera {
@@ -393,21 +461,21 @@ body {
   justify-content: space-between;
   gap: 8px;
   color: #fff;
-  font-size: 15px;
+  font-size: 13px;
 }
 
 .ctj-contador {
-  font-size: 11px;
+  font-size: 10px;
   color: #94a3b8;
   font-weight: 700;
 }
 
 .ctj-buscador {
   border: 0;
-  border-radius: 10px;
-  padding: 8px 10px;
+  border-radius: 9px;
+  padding: 7px 9px;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 12px;
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
 }
@@ -415,22 +483,22 @@ body {
 .ctj-categorias {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 3px;
 }
 
 .ctj-categoria {
   border: 0;
-  border-radius: 10px;
-  padding: 5px 8px;
+  border-radius: 8px;
+  padding: 4px 7px;
   font-weight: 800;
-  font-size: 11px;
+  font-size: 10px;
   color: #e2e8f0;
   background: rgba(255, 255, 255, 0.08);
   cursor: pointer;
 }
 
 .ctj-categoria.activa {
-  background: var(--cat-color, #8fd16f);
+  background: #6bc5ff;
   color: #101828;
 }
 
@@ -439,31 +507,32 @@ body {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding-right: 4px;
+  gap: 3px;
+  padding-right: 3px;
+  min-height: 90px;
 }
 
 .ctj-opcion {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   text-align: left;
   border: 0;
-  border-radius: 10px;
-  padding: 8px 10px;
+  border-radius: 8px;
+  padding: 6px 8px;
   background: rgba(255, 255, 255, 0.07);
   color: #e2e8f0;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .ctj-opcion strong {
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .ctj-opcion span {
   color: #94a3b8;
-  font-size: 11px;
+  font-size: 10px;
 }
 
 .ctj-opcion.elegida {
@@ -477,35 +546,26 @@ body {
 
 .ctj-vacio {
   color: #94a3b8;
-  font-size: 12px;
-  padding: 8px;
-}
-
-.ctj-panel-pie {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
   font-size: 11px;
-  color: #e2e8f0;
-  font-weight: 700;
+  padding: 6px;
 }
 
-/* IA Ayudadora. */
+/* IA Ayudadora compacta. */
 .ctj-mensajes {
   flex: 1;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
+  min-height: 70px;
 }
 
 .ctj-mensaje {
-  border-radius: 12px;
-  padding: 8px 10px;
-  font-size: 12px;
-  line-height: 1.4;
-  max-width: 92%;
+  border-radius: 10px;
+  padding: 6px 8px;
+  font-size: 11px;
+  line-height: 1.35;
+  max-width: 94%;
 }
 
 .ctj-ia {
@@ -523,7 +583,7 @@ body {
 
 .ctj-fila-ia {
   display: flex;
-  gap: 6px;
+  gap: 4px;
   align-items: flex-end;
 }
 
@@ -531,9 +591,9 @@ body {
   flex: 1;
   resize: none;
   border: 0;
-  border-radius: 10px;
-  padding: 8px 10px;
-  font-size: 13px;
+  border-radius: 9px;
+  padding: 7px 9px;
+  font-size: 12px;
   font-weight: 600;
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
@@ -555,7 +615,7 @@ body {
 }
 
 .ctj-modal {
-  width: min(92vw, 420px);
+  width: min(92vw, 400px);
   max-height: 84vh;
   overflow-y: auto;
   color: #fff;
@@ -566,12 +626,12 @@ body {
 
 .ctj-modal h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
 }
 
 .ctj-modal-nota {
   margin: 0;
-  font-size: 12px;
+  font-size: 11px;
   color: #94a3b8;
   font-weight: 600;
 }
@@ -580,43 +640,39 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px;
-  border-radius: 12px;
+  padding: 9px 11px;
+  border-radius: 11px;
   background: rgba(255, 255, 255, 0.08);
 }
 
 .ctj-plan strong {
   flex: 1;
+  font-size: 13px;
 }
 
 .ctj-plan-precio {
   font-weight: 800;
   color: #ffd93d;
+  font-size: 12px;
 }
 
-/* Teléfonos: paneles como cajones con botones en la barra. */
+/* Teléfonos: barra y dock compactos, sin paneles flotantes anchos. */
 @media (max-width: 900px) {
-  .ctj-toggles {
-    display: flex;
-  }
-
-  .ctj-panel {
-    top: auto;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    width: auto;
-    max-height: 55vh;
-    border-radius: 16px 16px 0 0;
-    transform: translateY(110%);
-    transition: transform 0.2s ease;
-  }
-
-  .ctj-panel.ctj-abierta {
-    transform: translateY(0);
+  .ctj-topbar {
+    gap: 5px;
+    padding: 5px 7px;
   }
 
   .ctj-jugadores input[type="range"] {
-    width: 84px;
+    width: 56px;
+  }
+
+  .ctj-flotante {
+    width: 180px;
+    max-height: 220px;
+  }
+
+  .ctj-dock {
+    bottom: max(8px, env(safe-area-inset-bottom));
   }
 }

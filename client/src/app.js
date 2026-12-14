@@ -67,6 +67,8 @@ async function boot() {
     hud,
     onCreditos: (delta) => menu.ganarCreditos(delta),
   });
+  engine.onSeleccion = (bloque) => menu.alSeleccionar(bloque);
+  engine.onProyeccion = (proyeccion) => menu.moverFlotantes(proyeccion);
 
   sdk.auth.onUserChanged((user) => hud.setUser(user));
   hud.setUser(sdk.auth.getUser());
@@ -142,9 +144,6 @@ async function boot() {
       player.jumpMultiplier = 1.6;
       hud.toast(`Jump boost for ${message.seconds} seconds!`);
       setTimeout(() => (player.jumpMultiplier = 1), message.seconds * 1000);
-    });
-    engine.enviandoLook = () => engine.room?.send("avatar", {
-      json: JSON.stringify({ ...engine.lookActual(), skinUrl: undefined }),
     });
     engine.enviarLook();
     sdk.game.updateRoom(connection.room.id);

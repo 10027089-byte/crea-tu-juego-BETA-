@@ -85,6 +85,18 @@ const PLANTILLAS = {
   ],
 };
 
+/**
+ * Tipos de efecto que cada modo permite en sus piezas: el panel de opciones
+ * filtra por esto para que los nombres tengan sentido en el modo elegido.
+ */
+export const TIPOS_POR_MODO = {
+  obby: ["solido", "rebote", "salto", "lava", "velocidad", "moneda", "meta", "checkpoint", "gema", "credito", "cofre"],
+  actions: ["solido", "danio", "curar", "impulso", "velocidad", "vida-max", "gema", "credito", "cofre", "tienda"],
+  historia: ["solido", "cielo", "niebla", "luz", "clima", "checkpoint", "moneda", "credito", "tienda", "cofre"],
+  rpg: ["solido", "curar", "danio", "vida-max", "cofre", "gema", "moneda", "credito", "tienda", "luz"],
+  single: null,
+};
+
 let cache = null;
 
 /** Expande todas las plantillas una sola vez, bajo demanda. */
@@ -136,19 +148,26 @@ const normalizar = (texto) => (texto ?? "").toLowerCase().normalize("NFD").repla
  * Búsqueda instantánea y perezosa: filtra por categoría y texto y devuelve a lo
  * sumo `limite` resultados, para que el menú nunca renderice miles de nodos.
  */
-export function buscarOpciones({ texto = "", categoria = null, limite = 60 } = {}) {
+export function buscarOpciones({ texto = "", categoria = null, modo = null, limite = 60 } = {}) {
   const consulta = normalizar(texto).trim();
-  const resultados = [];
-  for (const opcion of todas()) {
-    if (categoria && opcion.categoria !== categoria) continue;
-    if (consulta) {
-      const pajar = `${normalizar(opcion.nombre)} ${normalizar(opcion.descripcion)} ${opcion.categoria} ${opcion.tipo}`;
-      if (!pajar.includes(consulta)) continue;
+  const tipos = modo ? TIPOS_POR_MODO[modo] ?? null : null;
+  const filtrar = (conModo) => {
+    const resultados = [];
+    for (const opcion of todas()) {
+      if (categoria && opcion.categoria !== categoria) continue;
+      if (conModo && tipos && !tipos.includes(opcion.tipo)) continue;
+      if (consulta) {
+        const pajar = `${normalizar(opcion.nombre)} ${normalizar(opcion.descripcion)} ${opcion.categoria} ${opcion.tipo}`;
+        if (!pajar.includes(consulta)) continue;
+      }
+      resultados.push(opcion);
+      if (resultados.length >= limite) break;
     }
-    resultados.push(opcion);
-    if (resultados.length >= limite) break;
-  }
-  return resultados;
+    return resultados;
+  };
+  const resultados = filtrar(true);
+  if (resultados.length || consulta) return resultados;
+  return filtrar(false);
 }
 
 /** Una opción por id (los bloques guardan el id en su JSON). */

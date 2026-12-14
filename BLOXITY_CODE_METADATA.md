@@ -7,7 +7,7 @@ multiplayer: true
 # Players per room (match), chosen for the gameplay (2-100). Boxity decides how many rooms one server pod runs.
 # Crea tu Juego: rooms are configurable from 1 to 100 players; the room matches the MAX_PLAYERS ceiling.
 roomSize: 100
-controls: [WASD or arrow keys to move, Space to jump, drag or click to look, Escape for the menu, click to place blocks in the editor, touch joystick and Jump button on phones]
+controls: [Editor: WASD + Q/E + mouse to fly the camera, click a piece to select it with move/stretch/rotate gizmos, dock buttons to insert pieces, Spawn pad sets the start point · Playtest (▶ PRUEBA): WASD or arrows to move, Space to jump, Escape for the menu, touch joystick and Jump button on phones]
 features: [3D game creator (blocks editor), playtest mode (▶ PRUEBA), mode selector (Obby, Actions, Historia, RPG, Single Player), 1-100 players per room, AI helper that builds maps as JSON, IA credits, gems plans modal (purchases open at publish), Boxity avatar, weekly coins leaderboard, badges, Boxity events (knobs), rewarded-ad jump boost, emotes, chat bubbles, parties, friend invites]
 engine: three
 remixable: true

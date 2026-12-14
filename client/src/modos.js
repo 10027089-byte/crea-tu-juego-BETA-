@@ -4,8 +4,11 @@
  * jugadores de la sala (1-100). El motor (game.js) aplica las reglas al jugador.
  */
 
-/** Límite duro de jugadores por sala en toda la plataforma del juego. */
+/** Límite de la sala global del servidor (Boxity dimensiona los pods con esto). */
 export const JUGADORES_MAX = 100;
+
+/** Límite de jugadores del minijuego que el creador configura (1-12). */
+export const JUGADORES_MINIJUEGO_MAX = 12;
 
 export const MODOS = {
   obby: {
@@ -62,10 +65,10 @@ export function getModo(id) {
   return MODOS[id] ?? MODOS[MODO_DEFAULT];
 }
 
-/** Rango válido del límite de jugadores para un modo: [min, max]. */
+/** Rango válido del límite de jugadores del minijuego para un modo: [min, max]. */
 export function rangoJugadores(id) {
   const modo = getModo(id);
-  return [modo.jugadores.min, Math.min(modo.jugadores.max, JUGADORES_MAX)];
+  return [Math.min(modo.jugadores.min, JUGADORES_MINIJUEGO_MAX), Math.min(modo.jugadores.max, JUGADORES_MINIJUEGO_MAX)];
 }
 
 /** Sujeta un número de jugadores al rango del modo. */
