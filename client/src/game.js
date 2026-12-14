@@ -107,6 +107,7 @@ export class MotorJuego {
     world.scene.add(this.gizmo.getHelper());
     this.gizmo.addEventListener("dragging-changed", (event) => {
       this._arrastrandoGizmo = event.value;
+      if (event.value) this._empujarUndoDiferido();
       if (!event.value) this.mapa.reconstruir();
     });
     this.gizmo.addEventListener("objectChange", () => this._sincronizarGizmo());
@@ -121,6 +122,11 @@ export class MotorJuego {
     // Edición rápida con la tecla E: ciclo de modos + flechas/touchpad.
     this.ajuste = { modo: -1 };
     this.onAviso = null;
+
+    // Deshacer/Rehacer (Ctrl+Z / Ctrl+Y): pila de instantáneas del mapa.
+    this.undoPila = [];
+    this.redoPila = [];
+    this._ultimoUndo = 0;
 
     this._bindEditor();
   }
@@ -214,9 +220,56 @@ export class MotorJuego {
     this.player.grounded = false;
   }
 
-  cargarMapa(json, { limpiar = true } = {}) {
-    if (limpiar) this.mapa.limpiar();
+  cargarMapa(json, { limpiar = true, undo = true } = {}) {
+    if (undo) this._empujarUndo();
+    if (limpiar) {
+      this.mapa.setSeleccion(null);
+      this.seleccionar(null);
+      this.mapa.limpiar();
+    }
     return this.mapa.cargarJSON(json);
+  }
+
+  // ------------------------------------------------------ deshacer/rehacer
+
+  _instantanea() {
+    return JSON.stringify(this.aJSON());
+  }
+
+  _empujarUndo() {
+    this.undoPila.push(this._instantanea());
+    if (this.undoPila.length > 50) this.undoPila.shift();
+    this.redoPila.length = 0;
+  }
+
+  /** Agrupa ráfagas (flechas/touchpad) en un solo paso de deshacer. */
+  _empujarUndoDiferido() {
+    const ahora = performance.now();
+    if (ahora - this._ultimoUndo > 1200) this._empujarUndo();
+    this._ultimoUndo = ahora;
+  }
+
+  _restaurar(instantanea) {
+    this.seleccionar(null);
+    this.mapa.limpiar();
+    this.mapa.cargarJSON(JSON.parse(instantanea));
+  }
+
+  deshacer() {
+    if (!this.undoPila.length) return false;
+    this.redoPila.push(this._instantanea());
+    if (this.redoPila.length > 50) this.redoPila.shift();
+    this._restaurar(this.undoPila.pop());
+    this.hud.toast("Deshecho ↩");
+    return true;
+  }
+
+  rehacer() {
+    if (!this.redoPila.length) return false;
+    this.undoPila.push(this._instantanea());
+    this._restaurar(this.redoPila.pop());
+    this.hud.toast("Rehecho ↪");
+    return true;
   }
 
   /**
@@ -226,6 +279,7 @@ export class MotorJuego {
    */
   cargarPiezasIA(piezas) {
     if (!Array.isArray(piezas)) return 0;
+    this._empujarUndo();
     this.mapa.limpiar();
     let cargados = 0;
     const escala = (valor) => Math.min(20, Math.max(0.2, Number(valor) || 1));
@@ -272,6 +326,7 @@ export class MotorJuego {
       this.hud.toast(`Límite de ${LIMITE_PIEZAS} piezas alcanzado`);
       return null;
     }
+    this._empujarUndo();
     const base = this._frenteCamara();
     let nuevoId = null;
     const poner = (datos) => {
@@ -324,17 +379,43 @@ export class MotorJuego {
     return nuevoId;
   }
 
+  /** Opciones de la pieza seleccionada, resueltas para los chips de la UI. */
+  opcionesSeleccionadas() {
+    const bloque = this.mapa.bloques.get(this.mapa.seleccionado);
+    return this.mapa.efectosDe(bloque);
+  }
+
+  _fijarOpciones(bloque, lista) {
+    bloque.opciones = lista;
+    const efecto = lista.length ? opcionPorId(lista[0]) : null;
+    bloque.opcion = efecto ? efecto.id : null;
+    bloque.tipo = bloque.kind === "spawn" ? "spawn" : efecto ? efecto.tipo : "solido";
+    bloque.fuerza = efecto ? efecto.params?.fuerza ?? 1 : 1;
+  }
+
+  /** Combina una opción con las que ya tenga la pieza (una por tipo). */
   aplicarOpcionSeleccionada(opcionId) {
     const bloque = this.mapa.bloques.get(this.mapa.seleccionado);
     if (!bloque || bloque.kind === "spawn") return;
     const efecto = opcionPorId(opcionId);
     if (!efecto) return;
-    bloque.opcion = efecto.id;
-    bloque.tipo = efecto.tipo;
-    bloque.fuerza = efecto.params?.fuerza ?? 1;
-    this.mapa.sucio.add(this.mapa._clave(bloque));
-    this.mapa.reconstruir();
-    this.hud.toast(`Opción aplicada: ${efecto.nombre}`);
+    this._empujarUndo();
+    const previas = this.mapa.efectosDe(bloque).filter((e) => e.tipo !== efecto.tipo);
+    const lista = [...previas.map((e) => e.id), efecto.id];
+    this._fijarOpciones(bloque, lista);
+    this.hud.toast(`Opción aplicada: ${efecto.nombre}${lista.length > 1 ? ` (+${lista.length - 1} comb.)` : ""}`);
+    this.onSeleccion?.(bloque);
+  }
+
+  /** Quita una opción combinada de la pieza seleccionada por su id. */
+  quitarOpcionSeleccionada(opcionId) {
+    const bloque = this.mapa.bloques.get(this.mapa.seleccionado);
+    if (!bloque || bloque.kind === "spawn") return;
+    if (!this.mapa.efectosDe(bloque).some((e) => e.id === opcionId)) return;
+    this._empujarUndo();
+    const lista = this.mapa.efectosDe(bloque).filter((e) => e.id !== opcionId).map((e) => e.id);
+    this._fijarOpciones(bloque, lista);
+    this.onSeleccion?.(bloque);
   }
 
   setGizmoModo(modo) {
@@ -342,7 +423,10 @@ export class MotorJuego {
   }
 
   borrarSeleccion() {
-    if (this.mapa.seleccionado) this.mapa.eliminar(this.mapa.seleccionado);
+    if (this.mapa.seleccionado) {
+      this._empujarUndo();
+      this.mapa.eliminar(this.mapa.seleccionado);
+    }
     this.onSeleccion?.(null);
   }
 
@@ -383,6 +467,20 @@ export class MotorJuego {
     window.addEventListener("keydown", (event) => {
       if (event.target?.closest?.("input, textarea, select")) return;
       if (this.estado !== "edicion") return;
+      // Deshacer/Rehacer del editor.
+      if (event.ctrlKey || event.metaKey) {
+        if (event.code === "KeyZ") {
+          event.preventDefault();
+          if (event.shiftKey) this.rehacer();
+          else this.deshacer();
+          return;
+        }
+        if (event.code === "KeyY") {
+          event.preventDefault();
+          this.rehacer();
+          return;
+        }
+      }
       // Con pieza seleccionada, E y las flechas editan; sin selección, vuelan.
       if (this._atajoEdicion(event)) {
         event.preventDefault();
@@ -469,6 +567,7 @@ export class MotorJuego {
         this._ciclarModo();
         return true;
       case "KeyR":
+        this._empujarUndoDiferido();
         bloque.rotY += ROTACION_RAPIDA;
         this._sincronizarBloqueAjustado(bloque);
         this.onAviso?.(`Rotación 45° · ${((Math.round(THREE.MathUtils.radToDeg(bloque.rotY)) % 360) + 360) % 360}°`);
@@ -518,6 +617,7 @@ export class MotorJuego {
 
   /** Un paso de 0.5 con imán de cuadrícula: mueve o estira sin mantener clic. */
   _pasoAjuste(direccion) {
+    this._empujarUndoDiferido();
     const bloque = this.mapa.seleccionado ? this.mapa.bloques.get(this.mapa.seleccionado) : null;
     if (!bloque || this.ajuste.modo < 0) return;
     const signo = direccion === "arriba" || direccion === "derecha" ? 1 : -1;
@@ -613,15 +713,16 @@ export class MotorJuego {
   _efectos() {
     const posicion = this.player.root.position;
     for (const bloque of this.mapa.interactivosEn(posicion, RADIO_JUGADOR)) {
-      switch (bloque.tipo) {
+      for (const efecto of this.mapa.efectosDe(bloque)) {
+      switch (efecto.tipo) {
         case "rebote":
           if (this.player.grounded) {
-            this.player.velocity.y = 9.5 * Math.max(0.5, bloque.fuerza);
+            this.player.velocity.y = 9.5 * Math.max(0.5, efecto.fuerza);
             this.player.grounded = false;
           }
           break;
         case "lava":
-          this.vida -= Math.max(1, Math.round(bloque.fuerza * 10));
+          this.vida -= Math.max(1, Math.round(efecto.fuerza * 10));
           this.hud.toast(`¡Ay! ${Math.max(0, this.vida)} de vida`);
           if (this.vida <= 0) {
             this.vida = this.modo.reglas.vida;
@@ -632,7 +733,7 @@ export class MotorJuego {
           }
           break;
         case "danio":
-          this.vida = Math.max(1, this.vida - Math.round(bloque.fuerza * 20));
+          this.vida = Math.max(1, this.vida - Math.round(efecto.fuerza * 20));
           break;
         case "checkpoint":
           if (this.modo.reglas.checkpoints) {
@@ -652,7 +753,7 @@ export class MotorJuego {
           break;
         case "credito":
           this.mapa.eliminar(bloque.id);
-          this.onCreditos(Math.max(1, Math.round(bloque.fuerza * 3)));
+          this.onCreditos(Math.max(1, Math.round(efecto.fuerza * 3)));
           break;
         case "cofre":
           this.mapa.eliminar(bloque.id);
@@ -660,21 +761,21 @@ export class MotorJuego {
           this.hud.toast("¡Cofre abierto! +10 Créditos IA");
           break;
         case "impulso":
-          this.player.velocity.x += Math.sin(this.player.yaw) * bloque.fuerza * 8;
-          this.player.velocity.z += Math.cos(this.player.yaw) * bloque.fuerza * 8;
+          this.player.velocity.x += Math.sin(this.player.yaw) * efecto.fuerza * 8;
+          this.player.velocity.z += Math.cos(this.player.yaw) * efecto.fuerza * 8;
           break;
         case "salto":
           if (this.player.grounded) {
-            this.player.velocity.y = 9.5 * bloque.fuerza;
+            this.player.velocity.y = 9.5 * efecto.fuerza;
             this.player.grounded = false;
           }
           break;
         case "velocidad":
-          this.player.speedMultiplier = Math.max(1, bloque.fuerza);
+          this.player.speedMultiplier = Math.max(1, efecto.fuerza);
           setTimeout(() => (this.player.speedMultiplier = 1), 4000);
           break;
         case "curar":
-          this.vida = Math.min(this.modo.reglas.vida, this.vida + Math.round(bloque.fuerza * 10));
+          this.vida = Math.min(this.modo.reglas.vida, this.vida + Math.round(efecto.fuerza * 10));
           break;
         case "meta":
           this.hud.toast("¡Meta alcanzada!");
@@ -682,6 +783,8 @@ export class MotorJuego {
           break;
         default:
           break;
+      }
+      if (!this.mapa.bloques.has(bloque.id)) break;
       }
     }
     if (posicion.y < -20) {

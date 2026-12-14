@@ -147,6 +147,7 @@ async function boot() {
       setTimeout(() => (player.jumpMultiplier = 1), message.seconds * 1000);
     });
     engine.enviarLook();
+    menu.conectarSala(connection.room);
     sdk.game.updateRoom(connection.room.id);
   } catch (error) {
     offline = true;

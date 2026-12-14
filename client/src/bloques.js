@@ -62,7 +62,10 @@ export class MapaDeBloques {
 
   /** Coloca una pieza en la cuadrícula y devuelve su id. */
   agregar({ forma = "cubo", x, y, z, sx = 1, sy = 1, sz = 1, rotX = 0, rotY = 0, rotZ = 0, color = 0x8fd16f, opcion = null, kind = "pieza" }) {
-    const efecto = opcion ? opcionPorId(opcion) : null;
+    const lista = (Array.isArray(opcion) ? opcion : opcion ? [opcion] : [])
+      .map((id) => opcionPorId(id)?.id)
+      .filter(Boolean);
+    const efecto = lista.length ? opcionPorId(lista[0]) : null;
     const bloque = {
       id: this.siguienteId++,
       kind,
@@ -73,6 +76,7 @@ export class MapaDeBloques {
       sx, sy, sz,
       rotX, rotY, rotZ,
       color,
+      opciones: lista,
       opcion: efecto ? efecto.id : null,
       tipo: kind === "spawn" ? "spawn" : efecto ? efecto.tipo : "solido",
       fuerza: efecto ? efecto.params?.fuerza ?? 1 : 1,
@@ -260,10 +264,24 @@ export class MapaDeBloques {
     return {
       version: 2,
       spawn: this.spawn ? { x: this.spawn.x, y: this.spawn.y, z: this.spawn.z, ry: this.spawn.ry } : null,
-      bloques: [...this.bloques.values()].map(({ forma, x, y, z, sx, sy, sz, rotX, rotY, rotZ, color, opcion }) => ({
-        forma, x, y, z, sx, sy, sz, rotX, rotY, rotZ, color, opcion,
+      bloques: [...this.bloques.values()].map(({ forma, x, y, z, sx, sy, sz, rotX, rotY, rotZ, color, opcion, opciones }) => ({
+        forma, x, y, z, sx, sy, sz, rotX, rotY, rotZ, color, opcion, opciones,
       })),
     };
+  }
+
+  /** Efectos activos de una pieza: admite varias opciones combinadas. */
+  efectosDe(bloque) {
+    if (!bloque) return [];
+    const ids = Array.isArray(bloque.opciones) && bloque.opciones.length
+      ? bloque.opciones
+      : bloque.opcion
+        ? [bloque.opcion]
+        : [];
+    return ids
+      .map((id) => opcionPorId(id))
+      .filter(Boolean)
+      .map((efecto) => ({ id: efecto.id, tipo: efecto.tipo, nombre: efecto.nombre, fuerza: efecto.params?.fuerza ?? 1 }));
   }
 
   cargarJSON(json) {
@@ -283,7 +301,11 @@ export class MapaDeBloques {
           sz: dato.sz ?? dato.tamaño ?? 1,
           rotX: dato.rotX ?? 0, rotY: dato.rotY ?? 0, rotZ: dato.rotZ ?? 0,
           color: Number(dato.color) || 0x8fd16f,
-          opcion: typeof dato.opcion === "string" ? dato.opcion : null,
+          opcion: Array.isArray(dato.opciones) && dato.opciones.length
+            ? dato.opciones
+            : typeof dato.opcion === "string"
+              ? dato.opcion
+              : null,
         });
       }
       cargados++;

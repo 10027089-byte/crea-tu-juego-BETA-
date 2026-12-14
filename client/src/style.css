@@ -855,3 +855,117 @@ body.ctj-jugando .ctj-aviso {
     max-height: 220px;
   }
 }
+
+/* ---- Modales del estudio, chips de opciones y filas de listas ---- */
+.ctj-modal-fondo {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.7);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ctj-modal-fondo[hidden] {
+  display: none;
+}
+
+.ctj-modal {
+  width: min(92vw, 440px);
+  max-height: 84vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ctj-modal h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.ctj-modal-nota {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.ctj-fila-form {
+  display: flex;
+  gap: 6px;
+}
+
+.ctj-fila-form input,
+.ctj-fila-form textarea {
+  flex: 1;
+  min-width: 0;
+}
+
+.ctj-lista-modal {
+  max-height: 200px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ctj-fila-lista {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+}
+
+.ctj-fila-lista strong {
+  flex: 1;
+  font-size: 13px;
+}
+
+.ctj-fila-meta {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.ctj-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ctj-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  background: #ffd93d;
+  color: #101828;
+  font-size: 10px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.ctj-chip-x {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-weight: 800;
+  color: inherit;
+  padding: 0;
+  line-height: 1;
+}
+
+.ctj-mini {
+  padding: 4px 8px;
+  min-width: auto;
+  font-size: 11px;
+}
+
+.ctj-peligro {
+  background: rgba(255, 107, 107, 0.25);
+}
+
+.ctj-peligro:hover {
+  background: rgba(255, 107, 107, 0.45);
+}

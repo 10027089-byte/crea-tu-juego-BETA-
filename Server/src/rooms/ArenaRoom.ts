@@ -34,12 +34,27 @@ interface Seat {
   lastGoalAt: number;
 }
 
+interface MiniJuegoMapa {
+  bloques?: unknown[];
+  [key: string]: unknown;
+}
+
+interface MiniJuego {
+  id: string;
+  nombre: string;
+  modo: string;
+  max: number;
+  autor: string;
+  mapa: MiniJuegoMapa;
+}
+
 /** One shared arena: players run, collect coins and reach the goal. The server owns coins and goals. */
 export class ArenaRoom extends Room<ArenaState> {
   maxClients = config.MAX_PLAYERS;
   private seats = new Map<string, Seat>();
   private partyKey = "";
   private stopKnobs: (() => void) | null = null;
+  private minijuegos: Array<MiniJuego> = [];
 
   onCreate(options: JoinOptions): void {
     this.setState(new ArenaState());
@@ -113,6 +128,31 @@ export class ArenaRoom extends Room<ArenaState> {
         /* ignore malformed avatars */
       }
     });
+
+    // Publicar minijuego: plain JSON viajando por broadcast del lobby de la sala.
+    this.onMessage("publicar", (client, message: { nombre?: unknown; modo?: unknown; max?: unknown; mapa?: MiniJuegoMapa }) => {
+      const seat = this.seats.get(client.sessionId);
+      if (!seat || typeof message !== "object" || message === null) return;
+      const nombre = typeof message.nombre === "string" ? message.nombre.trim().slice(0, 40) : "";
+      const modo = typeof message.modo === "string" ? message.modo.slice(0, 24) : "";
+      const max = Math.floor(Number(message.max));
+      const mapa = message.mapa;
+      if (!nombre || !modo || !Number.isFinite(max) || max < 1 || max > 12) return;
+      if (!mapa || !Array.isArray(mapa.bloques) || mapa.bloques.length === 0 || mapa.bloques.length > 2000) return;
+      if (JSON.stringify(mapa).length > 300_000) return;
+      this.minijuegos.push({
+        id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+        nombre,
+        modo,
+        max,
+        autor: seat.player.displayName ?? seat.player.username,
+        mapa,
+      });
+      if (this.minijuegos.length > 12) this.minijuegos = this.minijuegos.slice(-12);
+      this.broadcast("minijuegos", this.minijuegos);
+    });
+
+    this.onMessage("minijuegos:listar", (client) => client.send("minijuegos", this.minijuegos));
 
     this.onMessage("purchase", (client) => void this.collect([client]));
     this.onMessage("adReward", async (client, message: { rewardToken?: string }) => {

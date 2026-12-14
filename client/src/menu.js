@@ -29,6 +29,45 @@ const SUGERENCIAS = [
   "🏰 Castillo",
 ];
 
+const CLAVE_MAPAS = "ctj-mapas-guardados";
+const CLAVE_PUBLICADOS = "ctj-minijuegos-locales";
+const MAX_PUBLICADOS = 12;
+
+const EMOJIS_MODO = { obby: "🟩", actions: "⚔️", historia: "📜", rpg: "🗺️", single: "🎮" };
+
+/** Código corto CTJ1-… : mapa JSON → base64 con guiones cada 48 chars. */
+function mapaACodigo(json) {
+  const texto = JSON.stringify(json);
+  const base64 = btoa(unescape(encodeURIComponent(texto)));
+  const trozos = base64.replace(/(.{48})/g, "$1.").replace(/\.$/, "");
+  return `CTJ1-${trozos}`;
+}
+
+function codigoAMapa(codigo) {
+  const limpio = String(codigo ?? "").replace(/\s+/g, "").replace(/\./g, "");
+  if (!limpio.startsWith("CTJ1-")) throw new Error("Código inválido: debe empezar por CTJ1-");
+  const texto = decodeURIComponent(escape(atob(limpio.slice(5))));
+  const json = JSON.parse(texto);
+  if (!json || !Array.isArray(json.bloques)) throw new Error("El código no contiene un mapa válido");
+  return json;
+}
+
+function leerMapasGuardados() {
+  try {
+    return JSON.parse(localStorage.getItem(CLAVE_MAPAS) ?? "{}") ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function leerPublicadosLocales() {
+  try {
+    return JSON.parse(localStorage.getItem(CLAVE_PUBLICADOS) ?? "[]") ?? [];
+  } catch {
+    return [];
+  }
+}
+
 const CATEGORIAS_DOCK = [
   { id: "bloques", icono: "🧱", etiqueta: "Bloques" },
   { id: "escaleras", icono: "🪜", etiqueta: "Escaleras" },
@@ -67,7 +106,10 @@ export class Menu {
     this._construirDock();
     this._construirFlotantes();
     this._construirIA();
+    this._construirModales();
     this._evitarAreasBoxity();
+    this.minijuegos = [];
+    this.room = null;
     this.ganarCreditos(0);
 
     // Aviso pequeño del modo de edición rápida (tecla E).
@@ -134,12 +176,35 @@ export class Menu {
     this.jugadoresRango.addEventListener("input", () => this.setJugadores(Number(this.jugadoresRango.value)));
     grupoJugadores.append(this.jugadoresNumero, this.jugadoresRango);
 
+    this.botonDeshacer = el("button", "hud-button ctj-mini", "↩");
+    this.botonDeshacer.type = "button";
+    this.botonDeshacer.title = "Deshacer (Ctrl+Z)";
+    this.botonDeshacer.addEventListener("click", () => this.engine.deshacer());
+
+    this.botonRehacer = el("button", "hud-button ctj-mini", "↪");
+    this.botonRehacer.type = "button";
+    this.botonRehacer.title = "Rehacer (Ctrl+Y)";
+    this.botonRehacer.addEventListener("click", () => this.engine.rehacer());
+
+    this.botonMapas = el("button", "hud-button ctj-mapas", "🗺️ Mapas");
+    this.botonMapas.type = "button";
+    this.botonMapas.addEventListener("click", () => this.abrirMapas());
+
+    this.botonPublicar = el("button", "hud-button hud-shop ctj-publicar", "🚀 Publicar");
+    this.botonPublicar.type = "button";
+    this.botonPublicar.title = "Publica tu minijuego en el lobby de la sala (1-12 jugadores)";
+    this.botonPublicar.addEventListener("click", () => this.abrirPublicar());
+
+    this.botonLobby = el("button", "hud-button ctj-lobby", "🏟️ Lobby");
+    this.botonLobby.type = "button";
+    this.botonLobby.addEventListener("click", () => this.abrirLobby());
+
     this.botonPrueba = el("button", "hud-button hud-primary ctj-prueba");
     this.botonPrueba.type = "button";
     this.botonPrueba.textContent = "▶ PRUEBA";
     this.botonPrueba.addEventListener("click", () => this.alternarPrueba());
 
-    barra.append(this.selectorModo, grupoJugadores, this.botonPrueba);
+    barra.append(this.selectorModo, grupoJugadores, this.botonDeshacer, this.botonRehacer, this.botonMapas, this.botonPublicar, this.botonLobby, this.botonPrueba);
     this.root.append(barra);
   }
 
@@ -279,6 +344,10 @@ export class Menu {
     }
     this.panelIzq.append(pestañas);
 
+    this.chips = el("div", "ctj-chips");
+    this.chips.hidden = true;
+    this.panelIzq.append(this.chips);
+
     this.listaOpciones = el("div", "ctj-lista");
     this.panelIzq.append(this.listaOpciones);
     this.root.append(this.panelIzq);
@@ -296,7 +365,25 @@ export class Menu {
     this.toolbar.hidden = false;
     this.panelIzq.hidden = false;
     this.toolbar.querySelectorAll(".ctj-gizmo-btn").forEach((nodo, index) => nodo.classList.toggle("activa", index === 0));
+    this.refrescarChips();
     this.refrescarOpciones();
+  }
+
+  /** Chips de las opciones combinadas de la pieza; ✕ quita cada una. */
+  refrescarChips() {
+    if (!this.chips) return;
+    const activas = this.engine.opcionesSeleccionadas?.() ?? [];
+    this.chips.replaceChildren();
+    this.chips.hidden = !activas.length;
+    for (const efecto of activas) {
+      const chip = el("span", "ctj-chip", efecto.nombre);
+      const quitar = el("button", "ctj-chip-x", "✕");
+      quitar.type = "button";
+      quitar.title = "Quitar esta opción";
+      quitar.addEventListener("click", () => this.engine.quitarOpcionSeleccionada(efecto.id));
+      chip.append(quitar);
+      this.chips.append(chip);
+    }
   }
 
   ocultarFlotantes() {
@@ -321,8 +408,7 @@ export class Menu {
       item.append(el("strong", null, opcion.nombre), el("span", null, opcion.descripcion));
       item.addEventListener("click", () => {
         this.engine.aplicarOpcionSeleccionada(opcion.id);
-        for (const otro of this.listaOpciones.children) otro.classList.remove("elegida");
-        item.classList.add("elegida");
+        this.refrescarChips();
       });
       this.listaOpciones.append(item);
     }
@@ -437,6 +523,7 @@ export class Menu {
         modo: this.engine.modo.id,
         jugadores: this.engine.jugadores,
         bloquesActuales: this.engine.aJSON().bloques,
+        mapaActual: this.engine.aJSON(),
       });
       if (respuesta.mapa && Array.isArray(respuesta.mapa.bloques)) {
         const cargados = this.engine.cargarMapa(respuesta.mapa, { limpiar: respuesta.limpiar !== false });
@@ -450,6 +537,294 @@ export class Menu {
       this.mensajes.append(this._burbujaIA("Ups, esa idea me trastornó 😅 Prueba con otra frase: «obby de lava con 20 etapas»."));
     }
     this.mensajes.scrollTop = this.mensajes.scrollHeight;
+  }
+
+  // ---------------------------------------------- mapas: guardar y cargar
+
+  abrirMapas() {
+    this.modalMapas.hidden = false;
+    this._refrescarMapasGuardados();
+  }
+
+  _refrescarMapasGuardados() {
+    const contenedor = this.modalMapas.querySelector(".ctj-mapas-lista");
+    contenedor.replaceChildren();
+    const guardados = leerMapasGuardados();
+    const nombres = Object.keys(guardados).sort();
+    if (!nombres.length) contenedor.append(el("div", "ctj-vacio", "Todavía no guardas ningún mapa. Ponle nombre y pulsa Guardar."));
+    for (const nombre of nombres) {
+      const datos = guardados[nombre];
+      const fila = el("div", "ctj-fila-lista");
+      fila.append(
+        el("strong", null, nombre),
+        el("span", "ctj-fila-meta", `${datos.mapa?.bloques?.length ?? 0} piezas · ${EMOJIS_MODO[datos.modo] ?? "🎮"} ${datos.modo ?? "obby"}`),
+      );
+      const cargar = el("button", "hud-button hud-primary", "Cargar");
+      cargar.type = "button";
+      cargar.addEventListener("click", () => {
+        this.engine.cargarMapa(datos.mapa);
+        if (datos.modo) this.setModo(datos.modo);
+        if (datos.jugadores) this.setJugadores(datos.jugadores);
+        this.modalMapas.hidden = true;
+        this.hud.toast(`Mapa «${nombre}» cargado`);
+      });
+      const exportar = el("button", "hud-button", "Código");
+      exportar.type = "button";
+      exportar.title = "Exportar como código corto CTJ1-…";
+      exportar.addEventListener("click", () => {
+        this.codigoSalida.value = mapaACodigo(datos.mapa);
+        this.codigoSalida.select();
+        navigator.clipboard?.writeText(this.codigoSalida.value).then(() => this.hud.toast("Código copiado al portapapeles")).catch(() => {});
+      });
+      const borrar = el("button", "hud-button ctj-peligro", "✕");
+      borrar.type = "button";
+      borrar.title = "Borrar este mapa guardado";
+      borrar.addEventListener("click", () => {
+        delete guardados[nombre];
+        localStorage.setItem(CLAVE_MAPAS, JSON.stringify(guardados));
+        this._refrescarMapasGuardados();
+      });
+      fila.append(cargar, exportar, borrar);
+      contenedor.append(fila);
+    }
+  }
+
+  guardarMapaActual() {
+    const nombre = this.nombreMapa.value.trim();
+    if (!nombre) {
+      this.hud.toast("Ponle un nombre al mapa");
+      this.nombreMapa.focus();
+      return;
+    }
+    const guardados = leerMapasGuardados();
+    guardados[nombre] = {
+      mapa: this.engine.aJSON(),
+      modo: this.engine.modo.id,
+      jugadores: this.engine.jugadores,
+      fecha: Date.now(),
+    };
+    localStorage.setItem(CLAVE_MAPAS, JSON.stringify(guardados));
+    this.nombreMapa.value = "";
+    this._refrescarMapasGuardados();
+    this.hud.toast(`Mapa «${nombre}» guardado 💾`);
+  }
+
+  exportarMapaActual() {
+    this.codigoSalida.value = mapaACodigo(this.engine.aJSON());
+    this.codigoSalida.select();
+    navigator.clipboard?.writeText(this.codigoSalida.value).then(() => this.hud.toast("Código copiado: compártelo con otros creadores")).catch(() => {});
+  }
+
+  importarCodigo() {
+    try {
+      const mapa = codigoAMapa(this.codigoEntrada.value);
+      const cargados = this.engine.cargarMapa(mapa);
+      this.modalMapas.hidden = true;
+      this.codigoEntrada.value = "";
+      this.hud.toast(`Mapa importado: ${cargados} piezas`);
+    } catch (error) {
+      this.hud.toast(error?.message ?? "Código inválido");
+    }
+  }
+
+  // ------------------------------------------- publicar minijuego y lobby
+
+  /** app.js conecta la sala para publicar minijuegos y listar el lobby. */
+  conectarSala(room) {
+    this.room = room;
+    try {
+      room.onMessage("minijuegos", (lista) => this.setMinijuegos(Array.isArray(lista) ? lista : []));
+      room.send("minijuegos:listar");
+    } catch (error) {
+      console.warn("[lobby]", error?.message ?? error);
+    }
+  }
+
+  setMinijuegos(lista) {
+    this.minijuegos = lista;
+    if (this.modalLobby && !this.modalLobby.hidden) this._refrescarLobby();
+  }
+
+  _misMinijuegos() {
+    if (this.room) return this.minijuegos;
+    return leerPublicadosLocales();
+  }
+
+  abrirPublicar() {
+    this.modalPublicar.hidden = false;
+    const estado = this.modalPublicar.querySelector(".ctj-publicar-estado");
+    estado.textContent = `Se publica en el lobby de la sala para hasta ${this.engine.jugadores} jugadores · Modo ${this.engine.modo.nombre} · ${this.engine.aJSON().bloques.length} piezas`;
+  }
+
+  publicarMinijuego() {
+    const nombre = this.nombrePublicar.value.trim() || `Minijuego de ${this.engine.modo.nombre}`;
+    const datos = {
+      nombre: nombre.slice(0, 40),
+      modo: this.engine.modo.id,
+      max: this.engine.jugadores,
+      mapa: this.engine.aJSON(),
+    };
+    if (this.room) {
+      try {
+        this.room.send("publicar", datos);
+        this.hud.toast("Minijuego publicado en el lobby 🚀");
+      } catch (error) {
+        console.warn("[publicar]", error?.message ?? error);
+        this._publicarLocal(datos);
+      }
+    } else {
+      this._publicarLocal(datos);
+    }
+    this.modalPublicar.hidden = true;
+    this.nombrePublicar.value = "";
+  }
+
+  _publicarLocal(datos) {
+    const lista = leerPublicadosLocales();
+    lista.unshift({ ...datos, id: `local-${Date.now()}`, autor: "tú", local: true });
+    while (lista.length > MAX_PUBLICADOS) lista.pop();
+    localStorage.setItem(CLAVE_PUBLICADOS, JSON.stringify(lista));
+    this.minijuegos = lista;
+    this.hud.toast("Minijuego publicado en este dispositivo (sin sala) 🚀");
+  }
+
+  abrirLobby() {
+    this.modalLobby.hidden = false;
+    if (this.room) {
+      try {
+        this.room.send("minijuegos:listar");
+      } catch {}
+    }
+    this._refrescarLobby();
+  }
+
+  _refrescarLobby() {
+    const contenedor = this.modalLobby.querySelector(".ctj-lobby-lista");
+    contenedor.replaceChildren();
+    const lista = this._misMinijuegos();
+    if (!lista.length) {
+      contenedor.append(el("div", "ctj-vacio", "Nadie ha publicado minijuegos todavía. Crea el tuyo y pulsa 🚀 Publicar."));
+      return;
+    }
+    for (const minijuego of lista) {
+      const fila = el("div", "ctj-fila-lista");
+      fila.append(
+        el("strong", null, minijuego.nombre ?? "Sin nombre"),
+        el("span", "ctj-fila-meta", `${EMOJIS_MODO[minijuego.modo] ?? "🎮"} ${minijuego.modo ?? "obby"} · máx. ${minijuego.max ?? 12} jugadores · por ${minijuego.autor ?? "?"}${minijuego.local ? " (local)" : ""}`),
+      );
+      const jugar = el("button", "hud-button hud-primary", "▶ Jugar");
+      jugar.type = "button";
+      jugar.addEventListener("click", () => this.jugarMinijuego(minijuego));
+      fila.append(jugar);
+      contenedor.append(fila);
+    }
+  }
+
+  jugarMinijuego(minijuego) {
+    if (!minijuego?.mapa || !Array.isArray(minijuego.mapa.bloques)) {
+      this.hud.toast("Ese minijuego no tiene mapa válido");
+      return;
+    }
+    this.modalLobby.hidden = true;
+    if (minijuego.modo && minijuego.modo !== this.engine.modo.id) this.setModo(minijuego.modo);
+    if (minijuego.max) this.setJugadores(minijuego.max);
+    this.engine.cargarMapa(minijuego.mapa, { undo: false });
+    if (this.engine.estado === "edicion") this.alternarPrueba();
+    this.hud.toast(`Jugando «${minijuego.nombre}» — ⧉ Volver al editor cuando quieras`);
+  }
+
+  // ------------------------------------------------ modales del estudio
+
+  _construirModales() {
+    const fondoMapas = el("div", "ctj-modal-fondo");
+    fondoMapas.hidden = true;
+    const modalMapas = el("div", "hud-panel ctj-modal");
+    modalMapas.append(el("h2", null, "🗺️ Mis Mapas"));
+
+    const filaGuardar = el("div", "ctj-fila-form");
+    this.nombreMapa = el("input", "ctj-entrada");
+    this.nombreMapa.placeholder = "Nombre del mapa…";
+    this.nombreMapa.maxLength = 40;
+    const guardar = el("button", "hud-button hud-primary", "💾 Guardar actual");
+    guardar.type = "button";
+    guardar.addEventListener("click", () => this.guardarMapaActual());
+    const exportarActual = el("button", "hud-button", "📤 Exportar");
+    exportarActual.type = "button";
+    exportarActual.title = "Genera un código corto CTJ1-… con el mapa actual";
+    exportarActual.addEventListener("click", () => this.exportarMapaActual());
+    filaGuardar.append(this.nombreMapa, guardar, exportarActual);
+    modalMapas.append(filaGuardar);
+
+    modalMapas.append(el("div", "ctj-mapas-lista ctj-lista-modal"));
+    this.codigoEntrada = el("textarea", "ctj-entrada");
+    this.codigoEntrada.rows = 2;
+    this.codigoEntrada.placeholder = "Pega aquí un código CTJ1-… para importar un mapa";
+    const filaImportar = el("div", "ctj-fila-form");
+    const importar = el("button", "hud-button hud-primary", "📥 Importar");
+    importar.type = "button";
+    importar.addEventListener("click", () => this.importarCodigo());
+    filaImportar.append(this.codigoEntrada, importar);
+    modalMapas.append(filaImportar);
+
+    this.codigoSalida = el("textarea", "ctj-entrada");
+    this.codigoSalida.rows = 2;
+    this.codigoSalida.readOnly = true;
+    this.codigoSalida.placeholder = "El código CTJ1-… del mapa exportado aparece aquí";
+    modalMapas.append(this.codigoSalida);
+
+    const cerrarMapas = el("button", "hud-button hud-primary", "Cerrar");
+    cerrarMapas.type = "button";
+    cerrarMapas.addEventListener("click", () => (fondoMapas.hidden = true));
+    modalMapas.append(cerrarMapas);
+    fondoMapas.append(modalMapas);
+    fondoMapas.addEventListener("click", (event) => {
+      if (event.target === fondoMapas) fondoMapas.hidden = true;
+    });
+    this.modalMapas = fondoMapas;
+
+    const fondoPublicar = el("div", "ctj-modal-fondo");
+    fondoPublicar.hidden = true;
+    const modalPublicar = el("div", "hud-panel ctj-modal");
+    modalPublicar.append(el("h2", null, "🚀 Publicar minijuego"));
+    modalPublicar.append(el("p", "ctj-modal-nota", "Tu mapa aparece en el 🏟️ Lobby de la sala; otros jugadores lo juegan a pantalla completa con su avatar de Legion (límite 1-12)."));
+    const estadoPublicar = el("p", "ctj-publicar-estado");
+    modalPublicar.append(estadoPublicar);
+    this.nombrePublicar = el("input", "ctj-entrada");
+    this.nombrePublicar.placeholder = "Nombre del minijuego…";
+    this.nombrePublicar.maxLength = 40;
+    modalPublicar.append(this.nombrePublicar);
+    const filaPublicar = el("div", "ctj-fila-form");
+    const confirmar = el("button", "hud-button hud-primary", "Publicar");
+    confirmar.type = "button";
+    confirmar.addEventListener("click", () => this.publicarMinijuego());
+    const cancelar = el("button", "hud-button", "Cancelar");
+    cancelar.type = "button";
+    cancelar.addEventListener("click", () => (fondoPublicar.hidden = true));
+    filaPublicar.append(confirmar, cancelar);
+    modalPublicar.append(filaPublicar);
+    fondoPublicar.append(modalPublicar);
+    fondoPublicar.addEventListener("click", (event) => {
+      if (event.target === fondoPublicar) fondoPublicar.hidden = true;
+    });
+    this.modalPublicar = fondoPublicar;
+
+    const fondoLobby = el("div", "ctj-modal-fondo");
+    fondoLobby.hidden = true;
+    const modalLobby = el("div", "hud-panel ctj-modal");
+    modalLobby.append(el("h2", null, "🏟️ Lobby de minijuegos"));
+    modalLobby.append(el("p", "ctj-modal-nota", "Mapas publicados por los creadores de esta sala. Entra, juega y vuelve al editor con ⧉."));
+    modalLobby.append(el("div", "ctj-lobby-lista ctj-lista-modal"));
+    const cerrarLobby = el("button", "hud-button hud-primary", "Cerrar");
+    cerrarLobby.type = "button";
+    cerrarLobby.addEventListener("click", () => (fondoLobby.hidden = true));
+    modalLobby.append(cerrarLobby);
+    fondoLobby.append(modalLobby);
+    fondoLobby.addEventListener("click", (event) => {
+      if (event.target === fondoLobby) fondoLobby.hidden = true;
+    });
+    this.modalLobby = fondoLobby;
+
+    this.root.append(fondoMapas, fondoPublicar, fondoLobby);
   }
 
   // ------------------------------------------------------------- varios

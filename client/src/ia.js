@@ -12,7 +12,7 @@
  * 3. Personalidad conversacional: saludos, ayuda, consejos por modo y
  *    decenas de respuestas variadas que nunca se repiten seguidas.
  */
-import { buscarOpciones } from "./opciones";
+import { buscarOpciones, opcionPorId } from "./opciones";
 
 // ------------------------------------------------------------- utilidades
 
@@ -577,6 +577,135 @@ const CIERRES = [
   "Usa la tecla E para editar rápido cualquier pieza sin clics. ✨",
 ];
 
+// --------------------------------------------- 2b · edición del mapa actual
+
+const OBJETIVOS = [
+  { id: "trampas", regex: /trampas?|peligros?|lava|pinchos/, tipos: ["lava", "danio"] },
+  { id: "trampolines", regex: /trampolines?|rebotes?/, tipos: ["rebote"] },
+  { id: "monedas", regex: /monedas?|gemas?|cr[eé]ditos?|cofres?|bot[ií]n/, tipos: ["moneda", "gema", "credito", "cofre"] },
+  { id: "checkpoints", regex: /checkpoints?|chequeos?/, tipos: ["checkpoint"] },
+  { id: "meta", regex: /meta|bandera|final/, tipos: ["meta"] },
+  { id: "hielo", regex: /hielo|resbaladizas?|pista/, tipos: ["hielo"] },
+  { id: "velocidad", regex: /zonas? de velocidad|turbo|velocidad/, tipos: ["velocidad"] },
+  { id: "curacion", regex: /botiquines?|curaci[óo]n|vidas?/, tipos: ["curar"] },
+  { id: "todo", regex: /plataformas?|bloques?|piezas?|etapas?|todo|el mapa|el recorrido/, tipos: ["__todas"] },
+];
+
+const CONVERSIONES = [
+  { regex: /lava|fuego|volc[áa]n/, tipo: "lava", fuerza: 1, color: 0xff5722, nombre: "lava" },
+  { regex: /hielo|nieve|resbaladiz/, tipo: "hielo", fuerza: 1, color: 0x9bd9f2, nombre: "hielo" },
+  { regex: /trampol[ií]n|rebote/, tipo: "rebote", fuerza: 1.75, color: 0xffd93d, nombre: "trampolín" },
+  { regex: /monedas?/, tipo: "moneda", fuerza: 1, color: 0xf5b920, nombre: "moneda" },
+  { regex: /gemas?/, tipo: "gema", fuerza: 1, color: 0xc77dff, nombre: "gema" },
+  { regex: /checkpoint|chequeo/, tipo: "checkpoint", fuerza: 1, color: 0x40e0d0, nombre: "checkpoint" },
+  { regex: /velocidad|turbo/, tipo: "velocidad", fuerza: 1.5, color: 0x36f0ff, nombre: "velocidad" },
+  { regex: /botiqu[ií]n|curaci[óo]n/, tipo: "curar", fuerza: 1, color: 0xff6b6b, nombre: "curación" },
+  { regex: /cofre/, tipo: "cofre", fuerza: 1, color: 0xf5b920, nombre: "cofre" },
+];
+
+const COLORES_EDICION = {
+  rojo: 0xff6b6b, azul: 0x6bc5ff, verde: 0x8fd16f, amarillo: 0xffd93d, naranja: 0xffb347,
+  morado: 0xc77dff, rosa: 0xff9ff3, blanco: 0xf1f5f9, negro: 0x1e293b, gris: 0x94a3b8,
+  turquesa: 0x40e0d0, dorado: 0xf5b920,
+};
+
+function objetivosEn(bloques, analisis) {
+  const objetivo = OBJETIVOS.find((o) => o.regex.test(analisis.texto));
+  if (!objetivo) return { objetivo: null, elegidos: bloques };
+  if (objetivo.tipos.includes("__todas")) return { objetivo, elegidos: bloques.filter((b) => b.kind !== "spawn") };
+  return {
+    objetivo,
+    elegidos: bloques.filter((b) =>
+      b.kind !== "spawn" && (b.opciones ?? []).some((id) => {
+        const efecto = opcionPorId(id);
+        return efecto && objetivo.tipos.includes(efecto.tipo);
+      })),
+  };
+}
+
+/**
+ * Edita el mapa existente siguiendo instrucciones dirigidas: "quita la lava",
+ * "convierte las plataformas en hielo", "haz la lava más ancha", "píntalo de azul".
+ */
+function editarMapa(analisis, mapaActual) {
+  const { texto } = analisis;
+  const bloques = (mapaActual?.bloques ?? [])
+    .map((b) => ({ ...b, kind: b.kind ?? "pieza", opciones: Array.isArray(b.opciones) && b.opciones.length ? b.opciones : b.opcion ? [b.opcion] : [] }));
+  if (!bloques.length) return null;
+
+  const { objetivo, elegidos } = objetivosEn(bloques, analisis);
+  if (!elegidos.length && objetivo && !objetivo.tipos.includes("__todas")) {
+    return { mensaje: `No encontré ${objetivo.id.replace(/s$/, "")} en el mapa actual. 🔍 Puedo generar uno si quieres: dime qué estructura construir.` };
+  }
+
+  // Quitar elementos: "quita la lava", "elimina los trampolines".
+  if (/\b(quita|elimina|borra|saca|sin )/.test(texto) && objetivo && !/borra todo|elimina todo/.test(texto)) {
+    const ids = new Set(elegidos.map((b) => b.id));
+    const restantes = bloques.filter((b) => !ids.has(b.id));
+    return {
+      mensaje: `Listo: quité ${elegidos.length} pieza(s) de ${objetivo.id}. 🧹 El resto del mapa quedó intacto.`,
+      mapa: { version: 2, spawn: mapaActual?.spawn ?? null, bloques: restantes },
+      limpiar: true,
+    };
+  }
+
+  // Convertir: "convierte las plataformas en hielo", "cambia la lava por trampolines".
+  if (/\b(convierte|transforma|cambia|reemplaza)/.test(texto) || /\bp[ií]nta|de color|color /.test(texto)) {
+    const colorNombre = Object.keys(COLORES_EDICION).find((c) => texto.includes(c));
+    if (colorNombre) {
+      for (const b of elegidos) b.color = COLORES_EDICION[colorNombre];
+      return {
+        mensaje: `Pinté ${elegidos.length} pieza(s) de color ${colorNombre}. 🎨`,
+        mapa: { version: 2, spawn: mapaActual?.spawn ?? null, bloques },
+        limpiar: true,
+      };
+    }
+    const conversion = CONVERSIONES.find((c) => c.regex.test(texto));
+    if (conversion) {
+      const objetivoApunta = objetivo && !objetivo.tipos.includes("__todas") && !objetivo.tipos.includes(conversion.tipo);
+      const objetivoConversion = objetivoApunta
+        ? elegidos
+        : bloques.filter((b) => b.kind !== "spawn" && !(b.opciones ?? []).some((id) => opcionPorId(id)?.tipo === conversion.tipo));
+      for (const b of objetivoConversion) {
+        b.opciones = [idOpcion(conversion.tipo, conversion.fuerza)].filter(Boolean);
+        if (conversion.tipo === "lava" || conversion.tipo === "hielo") b.color = conversion.color;
+      }
+      return {
+        mensaje: `Convertí ${objetivoConversion.length} pieza(s) en ${conversion.nombre}. ✨ Pisarlas activa el efecto.`,
+        mapa: { version: 2, spawn: mapaActual?.spawn ?? null, bloques },
+        limpiar: true,
+      };
+    }
+  }
+
+  // Escalar: "haz la lava más ancha", "hazlo más alto", "mucho más grande".
+  const escala = texto.match(/(mucho |un poco )?m[áa]s (ancho|anchas?|largas?|largo|altas?|alto|grandes?|peque[ñn]as?|peque[ñn]o)/);
+  if (escala) {
+    const multiplicador = escala[1]?.includes("mucho") ? 2 : escala[1]?.includes("poco") ? 1.15 : 1.5;
+    const reduzco = /peque[ñn]/.test(escala[0]);
+    const factor = reduzco ? 1 / multiplicador : multiplicador;
+    const eje = /anch/.test(escala[2]) ? "sx" : /larg/.test(escala[2]) ? "sz" : /alt/.test(escala[2]) ? "sy" : "xyz";
+    for (const b of elegidos) {
+      if (b.kind === "spawn") continue;
+      if (eje === "xyz") {
+        b.sx = Math.min(20, Math.max(0.2, b.sx * factor));
+        b.sy = Math.min(20, Math.max(0.2, b.sy * factor));
+        b.sz = Math.min(20, Math.max(0.2, b.sz * factor));
+      } else {
+        b[eje] = Math.min(20, Math.max(0.2, b[eje] * factor));
+      }
+    }
+    const descripcion = eje === "xyz" ? (reduzco ? "más pequeños" : "más grandes") : eje === "sx" ? "más anchos" : eje === "sz" ? "más largos" : "más altos";
+    return {
+      mensaje: `Ajusté ${elegidos.length} pieza(s) (${objetivo ? objetivo.id : "todo el mapa"}): ${descripcion} ×${factor.toFixed(2)}. 📐`,
+      mapa: { version: 2, spawn: mapaActual?.spawn ?? null, bloques },
+      limpiar: true,
+    };
+  }
+
+  return null;
+}
+
 // ----------------------------------------------------------- orquestador
 
 const LIMITES = { etapas: 60, pisos: 20, edificios: 8, salas: 6, celdas: 8 };
@@ -632,7 +761,7 @@ function descripcionEstructura(estructura, cantidades, dif, tema) {
  * Punto de entrada del Mega-Cerebro: convierte un prompt en respuesta + mapa.
  * Devuelve { mensaje, mapa?, modo?, limpiar? }.
  */
-export function responderIA(prompt, { modo, jugadores, bloquesActuales = [] } = {}) {
+export function responderIA(prompt, { modo, jugadores, bloquesActuales = [], mapaActual = null } = {}) {
   const analisis = analizar(prompt);
   const { texto } = analisis;
 
@@ -683,6 +812,12 @@ export function responderIA(prompt, { modo, jugadores, bloquesActuales = [] } = 
   if (analisis.acciones.includes("spawn") && !analisis.estructura) {
     const bloques = [{ tipo: "spawn", x: 0, y: 0.15, z: 0, rotY: 0 }];
     return { mensaje: "Punto de Spawn creado 🚩 El avatar de Legion aparecerá exactamente ahí al pulsar ▶ PRUEBA.", mapa: { version: 2, bloques }, limpiar: false };
+  }
+
+  // Edición dirigida sobre los bloques que ya existen en el mapa.
+  if (bloquesActuales?.length && !/borra todo|elimina todo/.test(texto)) {
+    const editado = editarMapa(analisis, mapaActual ?? { bloques: bloquesActuales, spawn: null });
+    if (editado) return editado;
   }
 
   if (analisis.acciones.includes("masDificil") && !analisis.estructura) {
