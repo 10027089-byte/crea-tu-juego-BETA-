@@ -25,5 +25,5 @@ export const config = {
   REPORT_TOKEN: process.env.BLOXITY_REPORT_TOKEN?.trim() || "",
   MONGODB_URI: process.env.MONGODB_URI?.trim() || "",
   /** Players per room: must equal roomSize in BLOXITY_CODE_METADATA.md (2-100). Boxity sizes the pods. */
-  MAX_PLAYERS: 8,
+  MAX_PLAYERS: 100,
 } as const;

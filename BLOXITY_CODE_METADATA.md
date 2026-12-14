@@ -2,12 +2,13 @@
 name: "Crea tu Juego (Beta)"
 slug: crea-tu-juego
 genre: obby
-keywords: [obby, platformer, coins, multiplayer, starter]
+keywords: [game creator, obby, actions, rpg, historia, sandbox, ia helper, multiplayer]
 multiplayer: true
 # Players per room (match), chosen for the gameplay (2-100). Boxity decides how many rooms one server pod runs.
-roomSize: 8
-controls: [WASD or arrow keys to move, Space to jump, drag or click to look, Escape for the menu, touch joystick and Jump button on phones]
-features: [Boxity avatar, coins, goal platform, weekly coins leaderboard, badges, Boxity events (knobs), rewarded-ad jump boost, emotes, chat bubbles, parties, friend invites]
+# Crea tu Juego: rooms are configurable from 1 to 100 players; the room matches the MAX_PLAYERS ceiling.
+roomSize: 100
+controls: [WASD or arrow keys to move, Space to jump, drag or click to look, Escape for the menu, click to place blocks in the editor, touch joystick and Jump button on phones]
+features: [3D game creator (blocks editor), playtest mode (▶ PRUEBA), mode selector (Obby, Actions, Historia, RPG, Single Player), 1-100 players per room, AI helper that builds maps as JSON, IA credits, gems plans modal (purchases open at publish), Boxity avatar, weekly coins leaderboard, badges, Boxity events (knobs), rewarded-ad jump boost, emotes, chat bubbles, parties, friend invites]
 engine: three
 remixable: true
 completed: false
@@ -26,10 +27,12 @@ hasScore: true
 badges: true
 ---
 
-# Boxity Starter
+# Crea tu Juego (Beta)
 
-A small third-person arena: run across the platforms, collect coins and reach the goal.
-Every Boxity SDK feature is already wired; reshape the game, keep the wiring.
+A 3D game creator for the browser: build maps with blocks (or ask the AI helper for
+a JSON map), pick a mode (Obby, Actions, Historia, RPG, Single Player) and press
+▶ PRUEBA to play your map with the Boxity character. Every Boxity SDK feature is
+wired; the creator UI lives in client/src/{menu,game,bloques,modos,opciones,app}.js.
 
 ## Folder map
 

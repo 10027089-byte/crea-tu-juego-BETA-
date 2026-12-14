@@ -215,6 +215,8 @@ export function bindDesktopControls(player: PlayerController, canvas: HTMLCanvas
     sync();
   });
   canvas.addEventListener("click", () => {
+    // The creator's edit mode places blocks with clicks, so it opts out via dataset.
+    if (canvas.dataset.noLock) return;
     if (!matchMedia("(pointer: coarse)").matches) void canvas.requestPointerLock?.();
   });
   // Chrome can report one huge movement while the pointer is locked, most often on the first event after

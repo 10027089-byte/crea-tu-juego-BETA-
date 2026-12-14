@@ -15,12 +15,12 @@ export const GOAL: [number, number, number] = [28, 9, 0];
 export const SPAWN = new THREE.Vector3(0, 1, 0);
 export const KILL_Y = -20;
 
-/** The arena: sky, light, ground, a staircase of platforms to a goal, and coins. */
+/** The arena: sky, light, ground and, unless built empty for the creator, a staircase of platforms to a goal and coins. */
 export class World {
   readonly scene = new THREE.Scene();
   readonly platforms: Platform[] = [];
   readonly coins = new Map<string, THREE.Mesh>();
-  readonly goal: THREE.Mesh;
+  readonly goal: THREE.Mesh | null = null;
   /** Lights and fog, also changed by Boxity event knobs (client/src/knobs.ts). */
   readonly sun: THREE.DirectionalLight;
   readonly sky: THREE.HemisphereLight;
@@ -29,7 +29,7 @@ export class World {
   private readonly unitBox = new THREE.BoxGeometry(1, 1, 1);
   private readonly materials = new Map<number, THREE.MeshStandardMaterial>();
 
-  constructor() {
+  constructor(empty = false) {
     this.scene.background = new THREE.Color(0x9fd3ff);
     this.fog = new THREE.Fog(0x9fd3ff, 60, 140);
     this.scene.fog = this.fog;
@@ -42,6 +42,10 @@ export class World {
     Object.assign(this.sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40 });
     this.scene.add(this.sun);
 
+    if (empty) {
+      this.addBox(new THREE.Vector3(0, -0.5, 0), new THREE.Vector3(80, 1, 80), 0x8fd16f);
+      return;
+    }
     this.addBox(new THREE.Vector3(0, -0.5, 0), new THREE.Vector3(30, 1, 30), 0x8fd16f);
     const steps: Array<[number, number, number, number]> = [
       [8, 1.5, -3, 0xffb347], [12, 3, 0, 0xff6b6b], [16, 4.5, 3, 0x6bc5ff], [20, 6, 0, 0xc77dff], [24, 7.5, 0, 0xffd93d],
@@ -84,7 +88,7 @@ export class World {
 
   update(dt: number): void {
     for (const coin of this.coins.values()) coin.rotation.z += dt * 2;
-    this.goal.rotation.y += dt;
+    if (this.goal) this.goal.rotation.y += dt;
   }
 
   /** Height of the highest platform top under (x, z) at or below `y`, or -Infinity. */

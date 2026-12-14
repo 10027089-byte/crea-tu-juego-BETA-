@@ -287,7 +287,7 @@ export const LEADERBOARDS: ReadonlyArray<LeaderboardDefinition> = [
 ];
 
 /** Players per room; must match Server/src/config.ts MAX_PLAYERS. */
-export const MAX_PLAYERS = 8;
+export const MAX_PLAYERS = 100;
 
 let sdk: BoxitySDK | null = null;
 

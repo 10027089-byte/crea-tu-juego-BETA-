@@ -267,3 +267,356 @@ body {
 .hud-event[hidden] {
   display: none;
 }
+
+/* ============================================================
+   Crea tu Juego (Beta): editor UI (menu.js)
+   ============================================================ */
+
+.ctj-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  font-family: inherit;
+}
+
+.ctj-root > * {
+  pointer-events: auto;
+}
+
+/* Barra superior: centrada, debajo de las áreas reservadas de Boxity. */
+.ctj-topbar {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: min(96vw, 900px);
+  padding: 8px 12px;
+  background: rgba(15, 23, 42, 0.82);
+  border-radius: 16px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+}
+
+.ctj-modos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ctj-modo {
+  border: 0;
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-weight: 800;
+  font-size: 12px;
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+}
+
+.ctj-modo.activa {
+  color: #fff;
+  background: var(--modo-color, #ff6b6b);
+  border-bottom-color: rgba(0, 0, 0, 0.35);
+}
+
+.ctj-jugadores {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+}
+
+.ctj-jugadores-n {
+  font-weight: 800;
+  font-size: 12px;
+  color: #e2e8f0;
+  min-width: 52px;
+  text-align: center;
+}
+
+.ctj-jugadores input[type="range"] {
+  width: 120px;
+  accent-color: #ffd93d;
+}
+
+.ctj-prueba {
+  min-width: 120px;
+}
+
+.ctj-creditos {
+  cursor: default;
+}
+
+.ctj-gems {
+  cursor: pointer;
+}
+
+.ctj-toggles {
+  display: none;
+  gap: 4px;
+}
+
+/* Paneles laterales del creador. */
+.ctj-panel {
+  position: absolute;
+  top: 76px;
+  bottom: 16px;
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: rgba(15, 23, 42, 0.88);
+  border-radius: 16px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.ctj-izquierda {
+  left: 12px;
+}
+
+.ctj-derecha {
+  right: 12px;
+}
+
+.ctj-panel-cabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: #fff;
+  font-size: 15px;
+}
+
+.ctj-contador {
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.ctj-buscador {
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-weight: 700;
+  font-size: 13px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.ctj-categorias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ctj-categoria {
+  border: 0;
+  border-radius: 10px;
+  padding: 5px 8px;
+  font-weight: 800;
+  font-size: 11px;
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+}
+
+.ctj-categoria.activa {
+  background: var(--cat-color, #8fd16f);
+  color: #101828;
+}
+
+.ctj-lista {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 4px;
+}
+
+.ctj-opcion {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #e2e8f0;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.ctj-opcion strong {
+  font-size: 13px;
+}
+
+.ctj-opcion span {
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.ctj-opcion.elegida {
+  background: #ffd93d;
+  color: #101828;
+}
+
+.ctj-opcion.elegida span {
+  color: #4a3a00;
+}
+
+.ctj-vacio {
+  color: #94a3b8;
+  font-size: 12px;
+  padding: 8px;
+}
+
+.ctj-panel-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: #e2e8f0;
+  font-weight: 700;
+}
+
+/* IA Ayudadora. */
+.ctj-mensajes {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ctj-mensaje {
+  border-radius: 12px;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  max-width: 92%;
+}
+
+.ctj-ia {
+  background: rgba(107, 197, 255, 0.16);
+  color: #dbeafe;
+  align-self: flex-start;
+}
+
+.ctj-usuario {
+  background: #ffd93d;
+  color: #101828;
+  font-weight: 700;
+  align-self: flex-end;
+}
+
+.ctj-fila-ia {
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+}
+
+.ctj-entrada {
+  flex: 1;
+  resize: none;
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+/* Tienda modal de Gems. */
+.ctj-modal-fondo {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 60;
+}
+
+.ctj-modal-fondo[hidden] {
+  display: none;
+}
+
+.ctj-modal {
+  width: min(92vw, 420px);
+  max-height: 84vh;
+  overflow-y: auto;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ctj-modal h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.ctj-modal-nota {
+  margin: 0;
+  font-size: 12px;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.ctj-plan {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ctj-plan strong {
+  flex: 1;
+}
+
+.ctj-plan-precio {
+  font-weight: 800;
+  color: #ffd93d;
+}
+
+/* Teléfonos: paneles como cajones con botones en la barra. */
+@media (max-width: 900px) {
+  .ctj-toggles {
+    display: flex;
+  }
+
+  .ctj-panel {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: auto;
+    max-height: 55vh;
+    border-radius: 16px 16px 0 0;
+    transform: translateY(110%);
+    transition: transform 0.2s ease;
+  }
+
+  .ctj-panel.ctj-abierta {
+    transform: translateY(0);
+  }
+
+  .ctj-jugadores input[type="range"] {
+    width: 84px;
+  }
+}
