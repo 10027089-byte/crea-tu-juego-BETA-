@@ -8,7 +8,7 @@ multiplayer: true
 # Crea tu Juego: rooms are configurable from 1 to 100 players; the room matches the MAX_PLAYERS ceiling.
 roomSize: 100
 controls: [Editor: WASD + Q/E + mouse to fly the camera, click a piece to select it, E cycles quick-edit modes (move / lengthen Z / widen X / raise Y) adjusted with arrows or two-finger touchpad scroll on a 0.5 grid, R rotates 45°, C duplicates, X/Delete removes, dock buttons insert pieces, Spawn pad sets the start point · Playtest (▶ PRUEBA): WASD or arrows to move, Space to jump, Escape for the menu, touch joystick and Jump button on phones]
-features: [3D game creator (blocks editor with move/stretch/rotate gizmos), playtest mode (▶ PRUEBA), mode selector (Obby, Actions, Historia, RPG, Single Player), minigame player limit 1-12 (global room 100), AI helper backed by the developer's own Cloudflare Worker that returns pieces as JSON, IA credits, gems plans modal (purchases open at publish), Boxity avatar, weekly coins leaderboard, badges, Boxity events (knobs), rewarded-ad jump boost, emotes, chat bubbles, parties, friend invites]
+features: [3D game creator (blocks editor with move/stretch/rotate gizmos), playtest mode (▶ PRUEBA), mode selector (Obby, Actions, Historia, RPG, Single Player), minigame player limit 1-12 (global room 100), studio layout (editor window 70% with 14px margins, fixed collapsible AI chat panel), AI helper backed by the developer's own Cloudflare Worker that returns pieces as JSON (free during Beta), IA credits, gems plans modal (purchases open at publish), Boxity avatar, weekly coins leaderboard, badges, Boxity events (knobs), rewarded-ad jump boost, emotes, chat bubbles, parties, friend invites]
 engine: three
 remixable: true
 completed: false

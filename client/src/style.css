@@ -267,12 +267,22 @@ body {
 .hud-event[hidden] {
   display: none;
 }
-
 /* ============================================================
-   Crea tu Juego (Beta): editor redesign (menu.js + game.js)
-   1 barra superior minimalista · 2 dock de piezas · 3 gizmo
-   4 paneles flotantes a los lados de la pieza seleccionada
+   Crea tu Juego (Beta): estudio de creación (menu.js + game.js)
+   Editor 70% a la izquierda con márgenes de 14px, panel de IA
+   fijo a la derecha (~26%), controles dentro de la ventana y
+   modo prueba a pantalla completa.
    ============================================================ */
+
+:root {
+  --ctj-top: 65px;
+  --ctj-margen: 14px;
+}
+
+html,
+body {
+  background: #070b14;
+}
 
 .ctj-root {
   position: fixed;
@@ -286,28 +296,62 @@ body {
   pointer-events: auto;
 }
 
-/* 1 · Barra superior minimalista, bajo la barra nativa de Boxity. */
+/* 1 · Ventana del editor 3D: 70% a la izquierda, márgenes de 14px. */
+#app {
+  position: fixed;
+  left: var(--ctj-margen);
+  top: var(--ctj-top);
+  bottom: var(--ctj-margen);
+  width: calc(70vw - var(--ctj-margen) * 2);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #0b1220;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+/* 4 · Modo prueba: pantalla completa, sin márgenes ni paneles. */
+body.ctj-jugando #app {
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+body.ctj-jugando .ctj-topbar,
+body.ctj-jugando .ctj-dock,
+body.ctj-jugando .ctj-panel-ia,
+body.ctj-jugando .ctj-toolbar,
+body.ctj-jugando .ctj-flotante,
+body.ctj-jugando .ctj-aviso {
+  display: none !important;
+}
+
+/* 3a · Barra superior delgada, dentro de la ventana del editor. */
 .ctj-topbar {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  top: 65px;
+  position: fixed;
+  left: calc(var(--ctj-margen) * 2);
+  top: calc(var(--ctj-top) + var(--ctj-margen));
+  width: calc(70vw - var(--ctj-margen) * 4);
   display: flex;
   align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
   gap: 8px;
-  padding: 6px 10px;
-  background: rgba(15, 23, 42, 0.85);
-  border-radius: 14px;
+  padding: 5px 10px;
+  background: rgba(10, 16, 30, 0.82);
+  border-radius: 12px;
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
-  max-width: calc(100vw - 24px);
 }
 
 .ctj-modo-select {
   border: 0;
   border-radius: 10px;
-  padding: 7px 8px;
+  padding: 6px 8px;
   font-weight: 800;
-  font-size: 13px;
+  font-size: 12px;
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
   cursor: pointer;
@@ -322,41 +366,37 @@ body {
 
 .ctj-jugadores-n {
   font-weight: 800;
-  font-size: 12px;
+  font-size: 11px;
   color: #e2e8f0;
-  min-width: 38px;
+  min-width: 34px;
   text-align: center;
 }
 
 .ctj-jugadores input[type="range"] {
-  width: 90px;
+  width: 80px;
   accent-color: #ffd93d;
 }
 
-.ctj-creditos {
-  cursor: default;
-  white-space: nowrap;
-}
-
 .ctj-prueba {
-  min-width: 108px;
+  min-width: 104px;
 }
 
 /* Aviso pequeño del modo de edición rápida (tecla E). */
 .ctj-aviso {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  top: 118px;
+  position: fixed;
+  left: calc(var(--ctj-margen) * 2);
+  top: calc(var(--ctj-top) + var(--ctj-margen) + 46px);
+  width: calc(70vw - var(--ctj-margen) * 4);
+  text-align: center;
+  pointer-events: none;
   padding: 6px 12px;
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.9);
+  background: rgba(10, 16, 30, 0.9);
   color: #ffd93d;
   font-weight: 800;
   font-size: 12px;
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
   white-space: nowrap;
-  max-width: calc(100vw - 24px);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -365,75 +405,200 @@ body {
   display: none;
 }
 
-/* 2 · Dock compacto de piezas rápidas, abajo y centrado. */
+/* 3b · Barra inferior: 4 categorías desplegables dentro del editor. */
 .ctj-dock {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: max(12px, env(safe-area-inset-bottom));
+  position: fixed;
+  left: calc(var(--ctj-margen) * 2);
+  bottom: calc(var(--ctj-margen) * 2);
+  width: calc(70vw - var(--ctj-margen) * 4);
   display: flex;
-  align-items: stretch;
+  align-items: flex-end;
+  justify-content: center;
+  flex-wrap: wrap;
   gap: 6px;
-  padding: 6px 8px;
-  background: rgba(15, 23, 42, 0.85);
-  border-radius: 14px;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
-  max-width: calc(100vw - 24px);
-  overflow-x: auto;
 }
 
-.ctj-dock-grupo {
+.ctj-drop {
+  position: relative;
+}
+
+.ctj-drop-btn {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 6px;
-  border-right: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.ctj-dock-grupo:last-child {
-  border-right: 0;
-}
-
-.ctj-dock-cat {
-  font-size: 16px;
-  margin-right: 2px;
-}
-
-.ctj-pieza {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  gap: 5px;
   border: 0;
-  border-radius: 10px;
-  padding: 6px 8px;
+  border-radius: 11px;
+  padding: 7px 11px;
   font-weight: 800;
-  font-size: 11px;
+  font-size: 12px;
   color: #e2e8f0;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(10, 16, 30, 0.85);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
   cursor: pointer;
   white-space: nowrap;
 }
 
-.ctj-pieza:hover {
-  background: rgba(255, 255, 255, 0.18);
+.ctj-drop-btn:hover,
+.ctj-drop-btn.abierta {
+  background: rgba(40, 56, 92, 0.95);
+  color: #fff;
+}
+
+.ctj-drop-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px;
+  min-width: 170px;
+  background: rgba(10, 16, 30, 0.96);
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  z-index: 25;
+}
+
+.ctj-drop-menu[hidden] {
+  display: none;
+}
+
+.ctj-drop-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 9px;
+  padding: 7px 9px;
+  font-weight: 700;
+  font-size: 12px;
+  color: #e2e8f0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ctj-drop-item:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
 }
 
 .ctj-pieza-icono {
+  font-size: 14px;
+}
+
+/* 2 · Panel de IA Ayudadora fijo a la derecha (~26%). */
+.ctj-panel-ia {
+  position: fixed;
+  right: var(--ctj-margen);
+  top: var(--ctj-top);
+  bottom: var(--ctj-margen);
+  width: calc(26vw - var(--ctj-margen) * 2);
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: #0d1526;
+  border-radius: 16px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+.ctj-ia-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
   font-size: 13px;
 }
 
-/* 3 y 4 · Flotantes proyectados sobre la pieza seleccionada. */
+.ctj-ia-cabecera strong {
+  flex: 1;
+}
+
+.ctj-ia-gratis {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #0f172a;
+  background: #8fd16f;
+  border-radius: 8px;
+  padding: 3px 6px;
+  white-space: nowrap;
+}
+
+.ctj-ia-plegar {
+  border: 0;
+  border-radius: 8px;
+  padding: 4px 7px;
+  font-weight: 800;
+  font-size: 12px;
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+}
+
+.ctj-ia-plegar:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.ctj-panel-ia.ctj-plegada {
+  width: 52px;
+  min-width: 52px;
+  align-items: center;
+}
+
+.ctj-plegada .ctj-mensajes,
+.ctj-plegada .ctj-fila-ia,
+.ctj-plegada .ctj-ia-pie,
+.ctj-plegada .ctj-ia-gratis {
+  display: none;
+}
+
+.ctj-plegada .ctj-ia-cabecera {
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ctj-plegada .ctj-ia-cabecera strong {
+  writing-mode: vertical-rl;
+  flex: 0 0 auto;
+}
+
+.ctj-ia-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ctj-creditos {
+  cursor: default;
+  white-space: nowrap;
+  font-size: 11px;
+}
+
+.ctj-gems {
+  white-space: nowrap;
+  font-size: 11px;
+}
+
+/* 3c · Flotantes proyectados dentro de la ventana del editor. */
 .ctj-toolbar[hidden],
 .ctj-flotante[hidden] {
   display: none;
 }
 
 .ctj-toolbar {
-  position: absolute;
+  position: fixed;
   display: flex;
   gap: 4px;
   padding: 4px;
-  background: rgba(15, 23, 42, 0.92);
+  background: rgba(10, 16, 30, 0.92);
   border-radius: 12px;
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
 }
@@ -465,14 +630,14 @@ body {
 }
 
 .ctj-flotante {
-  position: absolute;
+  position: fixed;
   width: 250px;
   max-height: 300px;
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 10px;
-  background: rgba(15, 23, 42, 0.9);
+  background: rgba(10, 16, 30, 0.92);
   border-radius: 14px;
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
   overflow: hidden;
@@ -573,7 +738,7 @@ body {
   padding: 6px;
 }
 
-/* IA Ayudadora compacta. */
+/* Mensajes de la IA Ayudadora. */
 .ctj-mensajes {
   flex: 1;
   overflow-y: auto;
@@ -620,6 +785,33 @@ body {
   font-weight: 600;
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
+}
+
+/* 4 · Botón discreto para volver del modo prueba. */
+.ctj-volver {
+  position: fixed;
+  top: calc(var(--ctj-top) + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  border: 0;
+  border-radius: 10px;
+  padding: 7px 13px;
+  font-weight: 800;
+  font-size: 12px;
+  color: #e2e8f0;
+  background: rgba(10, 16, 30, 0.75);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+.ctj-volver:hover {
+  background: rgba(40, 56, 92, 0.9);
+  color: #fff;
+}
+
+.ctj-volver[hidden] {
+  display: none;
 }
 
 /* Tienda modal de Gems. */
@@ -679,11 +871,31 @@ body {
   font-size: 12px;
 }
 
-/* Teléfonos: barra y dock compactos, sin paneles flotantes anchos. */
+/* Teléfonos: editor a lo ancho, chat de IA más angosto, dock envuelto. */
 @media (max-width: 900px) {
+  #app {
+    width: calc(100vw - var(--ctj-margen) * 2);
+  }
+
+  body.ctj-jugando #app {
+    width: auto;
+  }
+
   .ctj-topbar {
-    gap: 5px;
-    padding: 5px 7px;
+    width: calc(100vw - var(--ctj-margen) * 4);
+  }
+
+  .ctj-dock {
+    width: calc(100vw - var(--ctj-margen) * 4);
+  }
+
+  .ctj-aviso {
+    width: calc(100vw - var(--ctj-margen) * 4);
+  }
+
+  .ctj-panel-ia {
+    width: calc(44vw - var(--ctj-margen) * 2);
+    min-width: 150px;
   }
 
   .ctj-jugadores input[type="range"] {
@@ -693,9 +905,5 @@ body {
   .ctj-flotante {
     width: 180px;
     max-height: 220px;
-  }
-
-  .ctj-dock {
-    bottom: max(8px, env(safe-area-inset-bottom));
   }
 }

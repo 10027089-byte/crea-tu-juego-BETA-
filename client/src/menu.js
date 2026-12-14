@@ -1,22 +1,23 @@
 /**
- * Controlador de la UI de Crea tu Juego (Beta).
+ * Controlador de la UI de Crea tu Juego (Beta): estudio de creación.
  *
- * Estructura sin menús encimados:
- * 1. Barra superior minimalista (bajo la barra nativa de Boxity): modo, máx.
- *    jugadores del minijuego (1-12), Créditos IA, 💎 Planes y ▶ PRUEBA.
- * 2. Dock de piezas rápidas abajo, por categorías, inserta frente a la cámara.
- * 3. Al seleccionar una pieza: gizmo (en el motor) y toolbar flotante
- *    (Mover/Estirar/Rotar/Eliminar) proyectada sobre la pieza.
- * 4. Paneles flotantes a izquierda (Opciones de la pieza) y derecha
- *    (IA Ayudadora) de la pieza seleccionada, proyectados en pantalla.
- * La barra y el dock respetan las áreas reservadas de Boxity.
+ * Distribución sin superposiciones:
+ * - Ventana del editor 3D (#app) a la izquierda (~70%), con márgenes de 14px
+ *   (izquierda, arriba bajo la barra de Boxity, abajo) y bordes redondeados.
+ * - Controles DENTRO de la ventana: barra superior delgada (modo, 1-12
+ *   jugadores, ▶ PRUEBA) y barra inferior con 4 categorías desplegables.
+ * - Panel de IA Ayudadora fijo a la derecha (~26%), plegable, gratis en Beta.
+ * - Al seleccionar una pieza: toolbar del gizmo y panel de Opciones flotantes
+ *   proyectados dentro de la ventana del editor, a los lados de la pieza.
+ * - ▶ PRUEBA: pantalla completa (oculta márgenes, dock y chat) con botón
+ *   discreto para volver al editor.
+ * Todo respeta las áreas reservadas de Boxity mediante la variable --ctj-top.
  */
 import { contarOpciones, buscarOpciones, CATEGORIAS } from "./opciones";
 import { listaModos, rangoJugadores, sujetarJugadores } from "./modos";
 import { PIEZAS } from "./game";
 
 const CLAVE_CREDITOS = "ctj-creditos-ia";
-const COSTE_IA = 2;
 const GAP = 8;
 
 /** Servicio propio del desarrollador que genera las piezas (Cloudflare Worker). */
@@ -33,13 +34,13 @@ const CATEGORIAS_DOCK = [
   { id: "bloques", icono: "🧱", etiqueta: "Bloques" },
   { id: "escaleras", icono: "🪜", etiqueta: "Escaleras" },
   { id: "objetos", icono: "📦", etiqueta: "Objetos" },
-  { id: "spawn", icono: "🚩", etiqueta: "Spawn" },
+  { id: "spawn", icono: "🚩", etiqueta: "Spawn y Meta" },
 ];
 
 const BOTONES_GIZMO = [
   { modo: "translate", icono: "✥", etiqueta: "Mover" },
   { modo: "scale", icono: "⤢", etiqueta: "Estirar" },
-  { modo: "rotate", icono: "⟳", etiqueta: "Rotar" },
+  { modo: "rotate", icono: "↻", etiqueta: "Rotar" },
 ];
 
 function el(tag, clase, texto) {
@@ -56,6 +57,7 @@ export class Menu {
     this.hud = hud;
     this.categoria = null;
     this.seleccion = null;
+    this._menuAbierto = null;
     this._ultimaProyeccion = null;
 
     this.root = el("div", "ctj-root");
@@ -65,6 +67,7 @@ export class Menu {
     this._construirBarra();
     this._construirDock();
     this._construirFlotantes();
+    this._construirIA();
     this._construirTienda();
     this._evitarAreasBoxity();
     this.ganarCreditos(0);
@@ -74,6 +77,15 @@ export class Menu {
     this.aviso.hidden = true;
     this.root.append(this.aviso);
     this._avisoTimer = null;
+
+    // Botón discreto para volver del modo prueba a pantalla completa.
+    this.botonVolver = el("button", "ctj-volver", "⧉ Volver al editor");
+    this.botonVolver.type = "button";
+    this.botonVolver.hidden = true;
+    this.botonVolver.addEventListener("click", () => {
+      if (this.engine.estado !== "edicion") this.alternarPrueba();
+    });
+    this.root.append(this.botonVolver);
   }
 
   /** Aviso pequeño en pantalla: modo E, rotación, duplicado, borrado… */
@@ -106,7 +118,7 @@ export class Menu {
     return true;
   }
 
-  // ---------------------------------------------------------- barra superior
+  // ------------------------------------------------- barra superior delgada
 
   _construirBarra() {
     const barra = el("div", "ctj-topbar");
@@ -123,7 +135,7 @@ export class Menu {
 
     const grupoJugadores = el("div", "ctj-jugadores");
     grupoJugadores.append(el("span", "ctj-jugadores-icono", "👥"));
-    this.jugadoresNumero = el("span", "ctj-jugadores-n", "8");
+    this.jugadoresNumero = el("span", "ctj-jugadores-n", "8/12");
     this.jugadoresRango = el("input");
     this.jugadoresRango.type = "range";
     this.jugadoresRango.min = "1";
@@ -134,19 +146,12 @@ export class Menu {
     this.jugadoresRango.addEventListener("input", () => this.setJugadores(Number(this.jugadoresRango.value)));
     grupoJugadores.append(this.jugadoresNumero, this.jugadoresRango);
 
-    this.contadorCreditos = el("div", "hud-button ctj-creditos", `${this._creditos} Créditos IA`);
-
-    this.botonPlanes = el("button", "hud-button hud-shop ctj-gems");
-    this.botonPlanes.type = "button";
-    this.botonPlanes.textContent = "💎 Planes";
-    this.botonPlanes.addEventListener("click", () => this.abrirTienda());
-
     this.botonPrueba = el("button", "hud-button hud-primary ctj-prueba");
     this.botonPrueba.type = "button";
     this.botonPrueba.textContent = "▶ PRUEBA";
     this.botonPrueba.addEventListener("click", () => this.alternarPrueba());
 
-    barra.append(this.selectorModo, grupoJugadores, this.contadorCreditos, this.botonPlanes, this.botonPrueba);
+    barra.append(this.selectorModo, grupoJugadores, this.botonPrueba);
     this.root.append(barra);
   }
 
@@ -171,46 +176,74 @@ export class Menu {
   alternarPrueba() {
     if (this.engine.estado === "edicion") {
       this.engine.empezarPrueba();
-      this.botonPrueba.textContent = "⏹ VOLVER";
+      this.botonPrueba.textContent = "⏸ EN PRUEBA";
       this.botonPrueba.classList.remove("hud-primary");
       this.botonPrueba.classList.add("hud-ad");
       this.ocultarFlotantes();
+      this._cerrarMenus();
+      document.body.classList.add("ctj-jugando");
+      this.botonVolver.hidden = false;
     } else {
       this.engine.terminarPrueba();
       this.botonPrueba.textContent = "▶ PRUEBA";
       this.botonPrueba.classList.add("hud-primary");
       this.botonPrueba.classList.remove("hud-ad");
+      document.body.classList.remove("ctj-jugando");
+      this.botonVolver.hidden = true;
     }
   }
 
-  // ------------------------------------------------------- dock de piezas
+  // ------------------------------------------ barra inferior con desplegables
 
   _construirDock() {
     const dock = el("div", "ctj-dock");
     this.dock = dock;
     for (const categoria of CATEGORIAS_DOCK) {
-      const grupo = el("div", "ctj-dock-grupo");
-      grupo.append(el("span", "ctj-dock-cat", categoria.icono));
+      const grupo = el("div", "ctj-drop");
+      const boton = el("button", "ctj-drop-btn", `${categoria.icono} ${categoria.etiqueta}`);
+      boton.type = "button";
+      const menu = el("div", "ctj-drop-menu");
+      menu.hidden = true;
       for (const pieza of PIEZAS.filter((p) => p.cat === categoria.id)) {
-        const boton = el("button", "ctj-pieza");
-        boton.type = "button";
-        boton.append(el("span", "ctj-pieza-icono", pieza.icono), el("span", null, pieza.etiqueta));
-        boton.title = pieza.etiqueta;
-        boton.addEventListener("click", () => {
+        const item = el("button", "ctj-drop-item");
+        item.type = "button";
+        item.append(el("span", "ctj-pieza-icono", pieza.icono), el("span", null, pieza.etiqueta));
+        item.addEventListener("click", (event) => {
+          event.stopPropagation();
           if (this.engine.estado !== "edicion") return;
           this.engine.insertarPieza(pieza.id);
+          this._cerrarMenus();
         });
-        grupo.append(boton);
+        menu.append(item);
       }
+      boton.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const estabaAbierto = !menu.hidden;
+        this._cerrarMenus();
+        if (!estabaAbierto) {
+          menu.hidden = false;
+          boton.classList.add("abierta");
+          this._menuAbierto = { boton, menu };
+        }
+      });
+      grupo.append(boton, menu);
       dock.append(grupo);
     }
+    document.addEventListener("click", () => this._cerrarMenus());
     this.root.append(dock);
   }
 
-  // ------------------------------------------------- paneles flotantes 3D
+  _cerrarMenus() {
+    if (!this._menuAbierto) return;
+    this._menuAbierto.menu.hidden = true;
+    this._menuAbierto.boton.classList.remove("abierta");
+    this._menuAbierto = null;
+  }
+
+  // --------------------------------- flotantes sobre la pieza seleccionada
 
   _construirFlotantes() {
-    // Toolbar del gizmo: Mover / Estirar / Rotar / Eliminar / cerrar.
+    // Toolbar del gizmo: Mover / Estirar / Rotar / Eliminar.
     this.toolbar = el("div", "ctj-toolbar");
     this.toolbar.hidden = true;
     for (const boton of BOTONES_GIZMO) {
@@ -231,7 +264,7 @@ export class Menu {
     this.toolbar.append(eliminar);
     this.root.append(this.toolbar);
 
-    // Panel izquierdo: opciones de la pieza seleccionada.
+    // Panel de opciones de la pieza, flotando a la izquierda de la pieza.
     this.panelIzq = el("div", "ctj-flotante ctj-flotante-izq");
     const cabecera = el("div", "ctj-panel-cabecera");
     cabecera.append(el("strong", null, "Opciones de la pieza"), el("span", "ctj-contador", `${contarOpciones()}`));
@@ -262,37 +295,10 @@ export class Menu {
     this.panelIzq.append(this.listaOpciones);
     this.root.append(this.panelIzq);
 
-    // Panel derecho: IA Ayudadora compacta.
-    this.panelDer = el("div", "ctj-flotante ctj-flotante-der");
-    const cabeceraIA = el("div", "ctj-panel-cabecera");
-    cabeceraIA.append(el("strong", null, "🤖 IA Ayudadora"), el("span", "ctj-contador", `${COSTE_IA} créditos`));
-    this.panelDer.append(cabeceraIA);
-
-    this.mensajes = el("div", "ctj-mensajes");
-    this.mensajes.append(this._burbujaIA("Pídeme construcciones o reglas: «obby con lava y checkpoints», «arena con muros»…"));
-    this.panelDer.append(this.mensajes);
-
-    const fila = el("div", "ctj-fila-ia");
-    this.entradaIA = el("textarea", "ctj-entrada");
-    this.entradaIA.rows = 2;
-    this.entradaIA.placeholder = "Describe tu construcción…";
-    const enviar = el("button", "hud-button hud-primary", "Generar");
-    enviar.type = "button";
-    enviar.addEventListener("click", () => this.enviarPrompt());
-    this.entradaIA.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" && !event.shiftKey) {
-        event.preventDefault();
-        this.enviarPrompt();
-      }
-    });
-    fila.append(this.entradaIA, enviar);
-    this.panelDer.append(fila);
-    this.root.append(this.panelDer);
-
     this.ocultarFlotantes();
   }
 
-  /** El motor seleccionó (o soltó) una pieza: aparecen los paneles flotantes. */
+  /** El motor seleccionó (o soltó) una pieza: aparecen los flotantes. */
   alSeleccionar(bloque) {
     this.seleccion = bloque;
     if (!bloque) {
@@ -301,7 +307,6 @@ export class Menu {
     }
     this.toolbar.hidden = false;
     this.panelIzq.hidden = false;
-    this.panelDer.hidden = false;
     this.toolbar.querySelectorAll(".ctj-gizmo-btn").forEach((nodo, index) => nodo.classList.toggle("activa", index === 0));
     this.refrescarOpciones();
   }
@@ -311,7 +316,6 @@ export class Menu {
     if (this.toolbar) {
       this.toolbar.hidden = true;
       this.panelIzq.hidden = true;
-      this.panelDer.hidden = true;
     }
   }
 
@@ -338,8 +342,9 @@ export class Menu {
   }
 
   /**
-   * El motor proyecta la pieza seleccionada cada frame; movemos toolbar y
-   * paneles solo cuando la posición cambia de verdad (nada de layout por frame).
+   * El motor proyecta la pieza seleccionada cada frame; toolbar y panel de
+   * opciones se mueven solo cuando la posición cambia (nada de layout por
+   * frame) y quedan SIEMPRE dentro de la ventana del editor (proyeccion.rect).
    */
   moverFlotantes(proyeccion) {
     if (!this.toolbar) return;
@@ -347,7 +352,6 @@ export class Menu {
       if (this._ultimaProyeccion?.visible) {
         this.toolbar.style.visibility = "hidden";
         this.panelIzq.style.visibility = "hidden";
-        this.panelDer.style.visibility = "hidden";
         this._ultimaProyeccion = proyeccion;
       }
       return;
@@ -356,25 +360,70 @@ export class Menu {
     if (this._ultimaProyeccion && Math.abs(this._ultimaProyeccion.x - x) < 0.5 && Math.abs(this._ultimaProyeccion.y - y) < 0.5) return;
     this._ultimaProyeccion = proyeccion;
 
+    const r = proyeccion.rect ?? { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
     const anchoPanel = 250;
-    const xIzq = Math.max(8, x - anchoPanel - 70);
-    const xDer = Math.min(window.innerWidth - anchoPanel - 8, x + 70);
-    const yPanel = Math.min(Math.max(80, y - 140), window.innerHeight - 320);
+    const xIzq = Math.max(r.left + 8, x - anchoPanel - 70);
+    const xDer = Math.min(r.right - anchoPanel - 8, x + 70);
+    const yPanel = Math.min(Math.max(r.top + 60, y - 140), r.bottom - 330);
     this.panelIzq.style.left = `${xIzq}px`;
     this.panelIzq.style.top = `${yPanel}px`;
-    this.panelDer.style.left = `${xDer}px`;
-    this.panelDer.style.top = `${yPanel}px`;
 
-    const yToolbar = Math.max(60, y - 150);
-    this.toolbar.style.left = `${Math.min(Math.max(8, x - 120), window.innerWidth - 260)}px`;
-    this.toolbar.style.top = `${yToolbar}px`;
+    this.toolbar.style.left = `${Math.min(Math.max(r.left + 8, x - 120), r.right - 260)}px`;
+    this.toolbar.style.top = `${Math.max(r.top + 60, y - 150)}px`;
 
     this.toolbar.style.visibility = "visible";
     this.panelIzq.style.visibility = "visible";
-    this.panelDer.style.visibility = "visible";
   }
 
-  // ---------------------------------------------------------- IA Ayudadora
+  // --------------------------------------------- IA Ayudadora (panel fijo)
+
+  _construirIA() {
+    const panel = el("div", "ctj-panel-ia");
+    this.panelIA = panel;
+
+    const cabecera = el("div", "ctj-ia-cabecera");
+    cabecera.append(el("strong", null, "🤖 IA Ayudadora"));
+    const plegar = el("button", "ctj-ia-plegar", "＞＜");
+    plegar.type = "button";
+    plegar.title = "Plegar / desplegar el chat";
+    plegar.addEventListener("click", () => {
+      const plegado = panel.classList.toggle("ctj-plegada");
+      plegar.textContent = plegado ? "＜＞" : "＞＜";
+    });
+    cabecera.append(el("span", "ctj-ia-gratis", "Gratis en la Beta"), plegar);
+    panel.append(cabecera);
+
+    this.mensajes = el("div", "ctj-mensajes");
+    this.mensajes.append(this._burbujaIA("Gratis en la Beta: pídeme construcciones o reglas, «obby con lava y checkpoints», «arena con muros»…"));
+    panel.append(this.mensajes);
+
+    const fila = el("div", "ctj-fila-ia");
+    this.entradaIA = el("textarea", "ctj-entrada");
+    this.entradaIA.rows = 2;
+    this.entradaIA.placeholder = "Describe tu construcción…";
+    const enviar = el("button", "hud-button hud-primary", "Generar");
+    enviar.type = "button";
+    enviar.addEventListener("click", () => this.enviarPrompt());
+    this.entradaIA.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        this.enviarPrompt();
+      }
+    });
+    fila.append(this.entradaIA, enviar);
+    panel.append(fila);
+
+    const pie = el("div", "ctj-ia-pie");
+    this.contadorCreditos = el("div", "hud-button ctj-creditos", `${this._creditos} Créditos IA`);
+    this.botonPlanes = el("button", "hud-button hud-shop ctj-gems");
+    this.botonPlanes.type = "button";
+    this.botonPlanes.textContent = "💎 Planes";
+    this.botonPlanes.addEventListener("click", () => this.abrirTienda());
+    pie.append(this.contadorCreditos, this.botonPlanes);
+    panel.append(pie);
+
+    this.root.append(panel);
+  }
 
   _burbujaIA(texto) {
     const burbuja = el("div", "ctj-mensaje ctj-ia");
@@ -382,10 +431,10 @@ export class Menu {
     return burbuja;
   }
 
+  /** La IA Ayudadora es GRATIS durante la Beta: sin costo de créditos. */
   async enviarPrompt() {
     const prompt = this.entradaIA.value.trim();
     if (!prompt) return;
-    if (!this.gastarCreditos(COSTE_IA)) return;
     this.entradaIA.value = "";
 
     const usuario = el("div", "ctj-mensaje ctj-usuario");
@@ -416,7 +465,6 @@ export class Menu {
       this.mensajes.append(this._burbujaIA(respuesta.mensaje || `Listo: ${cargados} piezas en el mapa.`));
     } else {
       // Sin respuesta del servicio (preview sin red, worker frío…): generador local.
-      this.ganarCreditos(COSTE_IA);
       const { mapa, modo, resumen } = this._generarMapa(prompt);
       const cargados = this.engine.cargarMapa(mapa);
       if (modo) this.setModo(modo);
@@ -560,7 +608,7 @@ export class Menu {
         const caja = esquina.getBoundingClientRect();
         if (caja.height) tope = Math.max(tope, caja.bottom + GAP);
       }
-      this.barra.style.top = `${tope}px`;
+      document.documentElement.style.setProperty("--ctj-top", `${tope}px`);
     };
     this.sdk.ui.onReservedAreasChange(ajustar);
     new ResizeObserver(ajustar).observe(document.body);

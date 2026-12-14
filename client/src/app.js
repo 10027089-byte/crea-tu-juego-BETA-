@@ -159,11 +159,19 @@ async function boot() {
   if (offline) hud.toast("Sin servidor: estás editando en solitario.");
   window.addEventListener("pagehide", () => sdk.game.gameplayEnd());
 
-  window.addEventListener("resize", () => {
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-  });
+  // La ventana del editor (#app) cambia de tamaño con el estudio y con el
+  // modo prueba a pantalla completa; el renderer la sigue siempre.
+  const contenedor = document.getElementById("app");
+  const ajustarCanvas = () => {
+    const caja = contenedor.getBoundingClientRect();
+    if (caja.width > 10 && caja.height > 10) {
+      renderer.setSize(caja.width, caja.height);
+      camera.aspect = caja.width / caja.height;
+      camera.updateProjectionMatrix();
+    }
+  };
+  new ResizeObserver(ajustarCanvas).observe(contenedor);
+  ajustarCanvas();
 
   engine.iniciar();
 }

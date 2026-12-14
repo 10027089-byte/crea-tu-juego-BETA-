@@ -43,6 +43,7 @@ export const PIEZAS = [
   { id: "cofre", cat: "objetos", icono: "🧰", etiqueta: "Cofre" },
   { id: "arbol", cat: "objetos", icono: "🌲", etiqueta: "Árbol/Roca" },
   { id: "spawn", cat: "spawn", icono: "🚩", etiqueta: "Punto de Spawn" },
+  { id: "meta", cat: "spawn", icono: "🏁", etiqueta: "Meta" },
 ];
 
 function idOpcion(tipo, fuerza) {
@@ -313,6 +314,9 @@ export class MotorJuego {
         this.mapa.agregarSpawn(base);
         nuevoId = this.mapa.spawn.bloqueId;
         this.hud.toast("Punto de Spawn colocado: aquí aparece tu avatar");
+        break;
+      case "meta":
+        poner({ ...base, sx: 2, sy: 0.3, sz: 2, color: 0xffffff, opcion: idOpcion("meta", 1) });
         break;
       default: break;
     }
@@ -720,14 +724,16 @@ export class MotorJuego {
       return;
     }
     const punto = this.mapa.centro(bloque).project(this.camera);
+    const rect = this.renderer.domElement.getBoundingClientRect();
     if (punto.z > 1) {
       this.onProyeccion?.({ visible: false });
       return;
     }
     this.onProyeccion?.({
       visible: true,
-      x: (punto.x * 0.5 + 0.5) * window.innerWidth,
-      y: (-punto.y * 0.5 + 0.5) * window.innerHeight,
+      x: rect.left + (punto.x * 0.5 + 0.5) * rect.width,
+      y: rect.top + (-punto.y * 0.5 + 0.5) * rect.height,
+      rect,
     });
   }
 }
