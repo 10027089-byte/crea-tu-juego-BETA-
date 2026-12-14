@@ -432,6 +432,8 @@ export class Menu {
         if (caja.height) tope = Math.max(tope, caja.bottom + GAP);
       }
       this.barra.style.top = `${tope}px`;
+      const alturaBarra = this.barra.getBoundingClientRect().height;
+      this.root.style.setProperty("--ctj-panel-top", `${tope + (alturaBarra || 48) + GAP}px`);
     };
     this.sdk.ui.onReservedAreasChange(ajustar);
     new ResizeObserver(ajustar).observe(document.body);

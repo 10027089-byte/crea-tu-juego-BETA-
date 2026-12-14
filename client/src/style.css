@@ -366,7 +366,7 @@ body {
 /* Paneles laterales del creador. */
 .ctj-panel {
   position: absolute;
-  top: 76px;
+  top: var(--ctj-panel-top, 76px);
   bottom: 16px;
   width: 280px;
   display: flex;
