@@ -88,6 +88,7 @@ export class MotorJuego {
     // Gizmo TransformControls sobre una pieza fantasma; cada cambio se escribe
     // en el bloque y su matriz instanciada.
     this.proxy = new THREE.Object3D();
+    world.scene.add(this.proxy);
     this.gizmo = new TransformControls(this.camera, renderer.domElement);
     this.gizmo.setTranslationSnap(0.5);
     this.gizmo.setScaleSnap(0.1);
