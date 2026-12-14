@@ -1,0 +1,14 @@
+{
+  "name": "bloxity-starter",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Boxity starter game: a client (Vite + three.js) and a Colyseus game server, wired to every Boxity SDK feature.",
+  "scripts": {
+    "install:all": "npm --prefix client install && npm --prefix Server install",
+    "build": "npm --prefix client run build",
+    "build:server": "npm --prefix Server run build",
+    "typecheck": "npm --prefix client run typecheck && npm --prefix Server run typecheck",
+    "dev": "npm --prefix client run dev",
+    "dev:server": "npm --prefix Server run dev"
+  }
+}

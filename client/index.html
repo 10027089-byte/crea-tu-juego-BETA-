@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#7cc4ff" />
+    <title>Crea tu Juego (Beta)</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div id="app" aria-label="Mundo del juego"></div>
+    <div id="hud"></div>
+    <div id="ui" aria-label="Interfaz del creador"></div>
+    <noscript>Este juego necesita JavaScript y WebGL.</noscript>
+    <!-- The Boxity SDK: always the hosted copy, loaded before the game's own code. -->
+    <script src="https://sdk.bloxity.io/v1/legion-sdk.min.js"></script>
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>
