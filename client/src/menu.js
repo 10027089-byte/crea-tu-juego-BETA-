@@ -19,7 +19,23 @@ import { PIEZAS } from "./game";
 import { responderIA } from "./ia";
 
 const CLAVE_CREDITOS = "ctj-creditos-ia";
+const CLAVE_PROYECTO = "ctj-proyecto-actual";
+const MAX_PROYECTOS = 10;
 const GAP = 8;
+
+/** Juegos de ejemplo pre-cargados: generados por el Mega-Cerebro al vuelo. */
+function mapasEjemplo() {
+  const crear = (nombre, prompt, modo, emoji) => {
+    const respuesta = responderIA(prompt, { modo, jugadores: 8 });
+    return { id: `ej-${nombre}`, nombre, ejemplo: true, emoji, autor: "Boxity", mapa: respuesta.mapa, modo: respuesta.modo ?? modo, max: 8 };
+  };
+  return [
+    crear("Obby de Lava", "obby de lava con 12 etapas normal", "obby", "🌋"),
+    crear("Torre Infinita", "torre infinita de 8 pisos", "obby", "🗼"),
+    crear("Arena PvP", "arena pvp normal", "actions", "⚔️"),
+    crear("Laberinto Dorado", "laberinto con 4 celdas", "obby", "🌀"),
+  ];
+}
 
 /** Sugerencias rápidas para probar el Mega-Cerebro Arquitecto con un clic. */
 const SUGERENCIAS = [
@@ -107,7 +123,10 @@ export class Menu {
     this._construirFlotantes();
     this._construirIA();
     this._construirModales();
+    this._construirInicio();
     this._evitarAreasBoxity();
+    this._proyectoActual = null;
+    this._autoGuardado = setInterval(() => this._autoGuardar(), 15_000);
     this.minijuegos = [];
     this.room = null;
     this.ganarCreditos(0);
@@ -126,6 +145,8 @@ export class Menu {
       if (this.engine.estado !== "edicion") this.alternarPrueba();
     });
     this.root.append(this.botonVolver);
+
+    this.abrirInicio();
   }
 
   /** Aviso pequeño en pantalla: modo E, rotación, duplicado, borrado… */
@@ -204,7 +225,17 @@ export class Menu {
     this.botonPrueba.textContent = "▶ PRUEBA";
     this.botonPrueba.addEventListener("click", () => this.alternarPrueba());
 
-    barra.append(this.selectorModo, grupoJugadores, this.botonDeshacer, this.botonRehacer, this.botonMapas, this.botonPublicar, this.botonLobby, this.botonPrueba);
+    this.botonInicio = el("button", "hud-button ctj-mini", "🏠");
+    this.botonInicio.type = "button";
+    this.botonInicio.title = "Volver al menú principal";
+    this.botonInicio.addEventListener("click", () => this.abrirInicio());
+
+    this.botonGuardar = el("button", "hud-button ctj-mini", "💾");
+    this.botonGuardar.type = "button";
+    this.botonGuardar.title = "Guardar proyecto (además se autoguarda cada 15 s)";
+    this.botonGuardar.addEventListener("click", () => this.guardarProyecto());
+
+    barra.append(this.botonInicio, this.selectorModo, grupoJugadores, this.botonDeshacer, this.botonRehacer, this.botonGuardar, this.botonMapas, this.botonPublicar, this.botonLobby, this.botonPrueba);
     this.root.append(barra);
   }
 
@@ -675,6 +706,13 @@ export class Menu {
     } else {
       this._publicarLocal(datos);
     }
+    if (this._proyectoActual) {
+      const guardados = leerMapasGuardados();
+      if (guardados[this._proyectoActual]) {
+        guardados[this._proyectoActual].publicado = true;
+        localStorage.setItem(CLAVE_MAPAS, JSON.stringify(guardados));
+      }
+    }
     this.modalPublicar.hidden = true;
     this.nombrePublicar.value = "";
   }
@@ -825,6 +863,267 @@ export class Menu {
     this.modalLobby = fondoLobby;
 
     this.root.append(fondoMapas, fondoPublicar, fondoLobby);
+  }
+
+  // ------------------------------------------------------- menú principal
+
+  _construirInicio() {
+    const inicio = el("div", "ctj-inicio");
+    this.inicio = inicio;
+
+    const logo = el("div", "ctj-logo", "🎮 CREA TU JUEGO");
+    const sub = el("div", "ctj-sub", "Beta · construye, publica y juega minijuegos 3D con tu avatar de Legion");
+    const botones = el("div", "ctj-inicio-botones");
+
+    const btnCrear = el("button", "ctj-btn-gigante ctj-btn-crear");
+    btnCrear.type = "button";
+    btnCrear.append(el("span", "ctj-btn-icono", "🛠️"), el("span", "ctj-btn-texto", "CREA TU JUEGO"), el("small", null, "Editor Pro con IA Ayudadora"));
+    btnCrear.addEventListener("click", () => this._pestanaInicio("crear"));
+
+    const btnJugar = el("button", "ctj-btn-gigante ctj-btn-jugar");
+    btnJugar.type = "button";
+    btnJugar.append(el("span", "ctj-btn-icono", "🎮"), el("span", "ctj-btn-texto", "PRUEBA JUEGOS"), el("small", null, "Catálogo de minijuegos publicados"));
+    btnJugar.addEventListener("click", () => this._pestanaInicio("jugar"));
+
+    botones.append(btnCrear, btnJugar);
+
+    const panel = el("div", "hud-panel ctj-panel-inicio");
+    this.tabCrear = el("div", "ctj-tab-contenido");
+    this.tabJugar = el("div", "ctj-tab-contenido");
+    panel.append(this.tabCrear, this.tabJugar);
+
+    const filaTitulo = el("div", "ctj-inicio-fila");
+    this.tituloProyectos = el("strong", "ctj-inicio-titulo", `Mis proyectos (0/${MAX_PROYECTOS})`);
+    const nuevo = el("button", "hud-button hud-primary", "➕ Nuevo");
+    nuevo.type = "button";
+    nuevo.addEventListener("click", () => this._nuevoProyecto());
+    filaTitulo.append(this.tituloProyectos, nuevo);
+    this.listaProyectos = el("div", "ctj-lista-modal");
+    this.tabCrear.append(filaTitulo, this.listaProyectos);
+
+    const filaBuscar = el("div", "ctj-inicio-fila");
+    this.buscarJuegos = el("input", "ctj-entrada");
+    this.buscarJuegos.placeholder = "Buscar juegos…";
+    this.buscarJuegos.addEventListener("input", () => this._refrescarCatalogo());
+    filaBuscar.append(this.buscarJuegos);
+
+    const filaCodigo = el("div", "ctj-inicio-fila");
+    this.codigoJugar = el("input", "ctj-entrada");
+    this.codigoJugar.placeholder = "Pega un código CTJ1-… para importar y jugar";
+    const importar = el("button", "hud-button", "🔗 Importar");
+    importar.type = "button";
+    importar.addEventListener("click", () => this._importarCodigoJugar());
+    filaCodigo.append(this.codigoJugar, importar);
+
+    this.tarjetasCatalogo = el("div", "ctj-tarjetas");
+    this.tabJugar.append(filaBuscar, filaCodigo, this.tarjetasCatalogo);
+
+    inicio.append(logo, sub, botones, panel);
+    this.root.append(inicio);
+  }
+
+  _pestanaInicio(cual) {
+    this.inicio.hidden = false;
+    document.body.classList.add("ctj-en-inicio");
+    const crear = cual === "crear";
+    this.tabCrear.hidden = !crear;
+    this.tabJugar.hidden = crear;
+    if (crear) this._refrescarProyectos();
+    else this._refrescarCatalogo();
+  }
+
+  abrirInicio() {
+    this._pestanaInicio("crear");
+  }
+
+  irEditor() {
+    this.inicio.hidden = true;
+    document.body.classList.remove("ctj-en-inicio");
+  }
+
+  _refrescarProyectos() {
+    const guardados = leerMapasGuardados();
+    const nombres = Object.keys(guardados).sort((a, b) => (guardados[b].fecha ?? 0) - (guardados[a].fecha ?? 0));
+    this.tituloProyectos.textContent = `Mis proyectos (${nombres.length}/${MAX_PROYECTOS})`;
+    const contenedor = this.listaProyectos;
+    contenedor.replaceChildren();
+    if (!nombres.length) {
+      contenedor.append(el("div", "ctj-vacio", "Aún no tienes proyectos. Pulsa ➕ Nuevo y construye con el dock de piezas o pídeselo a la IA."));
+      return;
+    }
+    for (const nombre of nombres) {
+      const datos = guardados[nombre];
+      const fila = el("div", "ctj-fila-lista");
+      fila.append(
+        el("strong", null, nombre),
+        el("span", "ctj-fila-meta", `${datos.mapa?.bloques?.length ?? 0} piezas · ${EMOJIS_MODO[datos.modo] ?? "🎮"} ${datos.modo ?? "obby"}${datos.publicado ? " · 🌐 publicado" : ""}`),
+      );
+      const abrir = el("button", "hud-button hud-primary", "✏️ Abrir");
+      abrir.type = "button";
+      abrir.addEventListener("click", () => this.abrirProyecto(nombre));
+      const publicar = el("button", "hud-button", "🌐 Publicar");
+      publicar.type = "button";
+      publicar.title = "Publica este juego en el lobby (1-12 jugadores)";
+      publicar.addEventListener("click", () => this.publicarProyecto(nombre));
+      const borrar = el("button", "hud-button ctj-peligro", "✕");
+      borrar.type = "button";
+      borrar.title = "Borrar proyecto";
+      borrar.addEventListener("click", () => this._borrarProyecto(nombre));
+      fila.append(abrir, publicar, borrar);
+      contenedor.append(fila);
+    }
+  }
+
+  _nuevoProyecto() {
+    const guardados = leerMapasGuardados();
+    if (Object.keys(guardados).length >= MAX_PROYECTOS) {
+      this.hud.toast(`Límite Beta: ${MAX_PROYECTOS} juegos por creador. Borra uno para crear otro.`);
+      return;
+    }
+    this._proyectoActual = null;
+    this.engine.cargarMapa({ version: 2, bloques: [] }, { undo: false });
+    this.irEditor();
+    this.hud.toast("Lienzo nuevo: construye con el dock o pídeselo a la IA ✨");
+  }
+
+  abrirProyecto(nombre) {
+    const datos = leerMapasGuardados()[nombre];
+    if (!datos?.mapa) return;
+    this._proyectoActual = nombre;
+    this.engine.cargarMapa(datos.mapa, { undo: false });
+    if (datos.modo) this.setModo(datos.modo);
+    if (datos.jugadores) this.setJugadores(datos.jugadores);
+    this.irEditor();
+    this.hud.toast(`Proyecto «${nombre}» abierto ✏️`);
+  }
+
+  _borrarProyecto(nombre) {
+    const guardados = leerMapasGuardados();
+    delete guardados[nombre];
+    localStorage.setItem(CLAVE_MAPAS, JSON.stringify(guardados));
+    if (this._proyectoActual === nombre) this._proyectoActual = null;
+    this._refrescarProyectos();
+    this.hud.toast(`Proyecto «${nombre}» borrado 🗑️`);
+  }
+
+  publicarProyecto(nombre) {
+    const datos = leerMapasGuardados()[nombre];
+    if (!datos?.mapa) return;
+    if (this.engine.estado !== "edicion") this.alternarPrueba();
+    this._proyectoActual = nombre;
+    this.engine.cargarMapa(datos.mapa, { undo: false });
+    if (datos.modo) this.setModo(datos.modo);
+    if (datos.jugadores) this.setJugadores(datos.jugadores);
+    this.irEditor();
+    this.abrirPublicar();
+    this.hud.toast(`Publicando «${nombre}» 🌐`);
+  }
+
+  guardarProyecto() {
+    const mapa = this.engine.aJSON();
+    if (!mapa.bloques.length) {
+      this.hud.toast("No hay nada que guardar todavía");
+      return;
+    }
+    const guardados = leerMapasGuardados();
+    if (this._proyectoActual && guardados[this._proyectoActual]) {
+      Object.assign(guardados[this._proyectoActual], { mapa, modo: this.engine.modo.id, jugadores: this.engine.jugadores, fecha: Date.now() });
+    } else {
+      if (Object.keys(guardados).length >= MAX_PROYECTOS) {
+        this.hud.toast(`Límite Beta: ${MAX_PROYECTOS} juegos por creador`);
+        return;
+      }
+      let n = 1;
+      let nombre = `Mi juego ${n}`;
+      while (guardados[nombre]) {
+        n += 1;
+        nombre = `Mi juego ${n}`;
+      }
+      guardados[nombre] = { mapa, modo: this.engine.modo.id, jugadores: this.engine.jugadores, fecha: Date.now() };
+      this._proyectoActual = nombre;
+    }
+    localStorage.setItem(CLAVE_MAPAS, JSON.stringify(guardados));
+    this.hud.toast(`Proyecto guardado 💾 (autoguardado cada 15 s)`);
+  }
+
+  _autoGuardar() {
+    if (this.engine.estado !== "edicion") return;
+    const mapa = this.engine.aJSON();
+    if (!mapa.bloques.length) return;
+    if (this._proyectoActual) {
+      const guardados = leerMapasGuardados();
+      if (guardados[this._proyectoActual]) {
+        Object.assign(guardados[this._proyectoActual], { mapa, modo: this.engine.modo.id, jugadores: this.engine.jugadores, fecha: Date.now() });
+        localStorage.setItem(CLAVE_MAPAS, JSON.stringify(guardados));
+      }
+      return;
+    }
+    localStorage.setItem(CLAVE_PROYECTO, JSON.stringify({ mapa, modo: this.engine.modo.id, jugadores: this.engine.jugadores, fecha: Date.now() }));
+  }
+
+  _tarjetasJuegos() {
+    const buscar = (this.buscarJuegos?.value ?? "").toLowerCase().trim();
+    const ejemplos = mapasEjemplo();
+    const publicados = Object.entries(leerMapasGuardados())
+      .filter(([, datos]) => datos.publicado)
+      .map(([nombre, datos]) => ({ id: `proy-${nombre}`, nombre, mapa: datos.mapa, modo: datos.modo, max: datos.jugadores, autor: "tú" }));
+    const sala = this._misMinijuegos();
+    const todos = [...ejemplos, ...publicados, ...sala];
+    const vistos = new Set();
+    return todos.filter((juego) => {
+      const clave = `${juego.nombre ?? ""}:${juego.mapa?.bloques?.length ?? 0}`;
+      if (vistos.has(clave)) return false;
+      vistos.add(clave);
+      if (!buscar) return true;
+      return `${juego.nombre ?? ""} ${juego.modo ?? ""} ${juego.autor ?? ""}`.toLowerCase().includes(buscar);
+    });
+  }
+
+  _refrescarCatalogo() {
+    const contenedor = this.tarjetasCatalogo;
+    contenedor.replaceChildren();
+    const lista = this._tarjetasJuegos();
+    if (!lista.length) {
+      contenedor.append(el("div", "ctj-vacio", "No hay juegos con ese nombre. Importa un código CTJ1- o publica el tuyo con 🚀."));
+      return;
+    }
+    for (const juego of lista) {
+      const tarjeta = el("div", "ctj-tarjeta");
+      tarjeta.append(
+        el("div", "ctj-tarjeta-icono", juego.ejemplo ? juego.emoji : EMOJIS_MODO[juego.modo] ?? "🎮"),
+        el("strong", null, juego.nombre ?? "Sin nombre"),
+        el("span", "ctj-fila-meta", `${EMOJIS_MODO[juego.modo] ?? "🎮"} ${juego.modo ?? "obby"} · máx. ${juego.max ?? 12} jugadores · por ${juego.autor ?? "?"}${juego.ejemplo ? " · ejemplo" : ""}`),
+      );
+      const jugar = el("button", "hud-button hud-primary", "▶ Jugar");
+      jugar.type = "button";
+      jugar.addEventListener("click", () => this._jugarDesdeCatalogo(juego));
+      tarjeta.append(jugar);
+      contenedor.append(tarjeta);
+    }
+  }
+
+  _jugarDesdeCatalogo(juego) {
+    if (!juego?.mapa || !Array.isArray(juego.mapa.bloques)) {
+      this.hud.toast("Ese juego no tiene mapa válido");
+      return;
+    }
+    this.irEditor();
+    if (this.engine.estado !== "edicion") this.alternarPrueba();
+    this.engine.cargarMapa(juego.mapa, { undo: false });
+    if (juego.modo && juego.modo !== this.engine.modo.id) this.setModo(juego.modo);
+    if (juego.max) this.setJugadores(juego.max);
+    this.alternarPrueba();
+    this.hud.toast(`Jugando «${juego.nombre}» — ⧉ Volver al editor cuando quieras`);
+  }
+
+  _importarCodigoJugar() {
+    try {
+      const mapa = codigoAMapa(this.codigoJugar.value);
+      this._jugarDesdeCatalogo({ id: "importado", nombre: "Juego importado", mapa, modo: null, max: null, autor: "código" });
+      this.codigoJugar.value = "";
+    } catch (error) {
+      this.hud.toast(error?.message ?? "Código inválido");
+    }
   }
 
   // ------------------------------------------------------------- varios

@@ -69,19 +69,24 @@ const ACCIONES = [
   { id: "spawn", regex: /crea (un )?spawn|punto de (aparici[óo]n|spawn)|pon (un )?spawn/ },
 ];
 
+/** Diccionario gigante: 16 familias con más de 130 palabras clave repartidas. */
 const ESTRUCTURAS = [
-  { id: "torre", regex: /torre|tower|infinit|hell|vertical|hacia arriba/, emoji: "🗼" },
-  { id: "puente", regex: /puente|cruzar|cruce|atravesar (lava|el r[íi]o)|r[íi]o/, emoji: "🌉" },
-  { id: "arena", regex: /arena|pvp|pelea|combate|batalla|battle|duelo/, emoji: "⚔️" },
-  { id: "laberinto", regex: /laberinto|maze|callejones/, emoji: "🌀" },
-  { id: "ciudad", regex: /ciudad|edificios|rascacielos|metropoli/, emoji: "🏙️" },
-  { id: "castillo", regex: /castillo|fortaleza|muralla|casa|mansión|mansion|baj[óo]/, emoji: "🏰" },
-  { id: "espiral", regex: /espiral|spiral|caracol/, emoji: "🌀" },
+  { id: "piscina", regex: /piscina|alberca|nadad|chapote|estanque|lago|balneario|clavados/, emoji: "🏊" },
+  { id: "isla", regex: /isla|flotante|archipi[eé]lago|en el cielo|cielo|volador/, emoji: "🏝️" },
+  { id: "parque", regex: /parque|jard[ií]n|plaza|bancas?|zona verde|zool[oó]gico|acuario|patio|p[ií]nic/, emoji: "🌳" },
+  { id: "casa", regex: /casa|hogar|caba[ñn]a|choza|vivienda|rancho|granja|granero|bungal[oó]|d[uú]plex|techo|puerta/, emoji: "🏠" },
+  { id: "torre", regex: /torre|tower|infinit|hell|vertical|hacia arriba|monta[ñn]a|escalada|escalera infinita|cima/, emoji: "🗼" },
+  { id: "puente", regex: /puente|cruzar|cruce|atravesar|garganta|desfiladero|r[íi]o|abismo|precipicio/, emoji: "🌉" },
+  { id: "arena", regex: /arena|pvp|pelea|combate|batalla|battle|duelo|estadio|cancha|gimnasio|gym|ring|gladiador|boxeo/, emoji: "⚔️" },
+  { id: "laberinto", regex: /laberinto|maze|callejones|cripta|b[uú]nker|bunker/, emoji: "🌀" },
+  { id: "ciudad", regex: /ciudad|edifici|rascacielos|metr[oó]poli|urban|apartamento|hospital|escuela|colegio|museo|biblioteca|hotel|restaurante|cafeter[ií]a|tienda|supermercado|mercado|aeropuerto|estaci[oó]n|f[áa]brica|gasolinera|puerto/, emoji: "🏙️" },
+  { id: "castillo", regex: /castillo|fortaleza|muralla|palacio|templo|pir[áa]mide|catedral|iglesia|reino|drag[oó]n\b|mansi[oó]n/, emoji: "🏰" },
+  { id: "pista", regex: /pista|carrera|kart|race|resbalad|tobog[áa]n|derrape|esqu[ií]|speedrun|velocidad/, emoji: "🏁" },
+  { id: "espiral", regex: /espiral|spiral|caracol|tornante/, emoji: "🌀" },
   { id: "zigzag", regex: /zig\s*-?\s*zag|serpiente|en\s*z/, emoji: "🐍" },
-  { id: "trampolines", regex: /trampol|rebote|bouncy|saltarines/, emoji: "🦘" },
-  { id: "pista", regex: /pista|resbalad|tobog[áa]n|carrera|velocidad|derrape/, emoji: "🏁" },
-  { id: "historia", regex: /historia|pasillo|narrativ|mazmorra|dungeon|misi[óo]n|rpg|calabozo/, emoji: "📜" },
-  { id: "obby", regex: /obby|parkour|saltos|recorrido|obst[áa]culo|etapa/, emoji: "🟩" },
+  { id: "trampolines", regex: /trampol|rebote|bouncy|saltarines|brinco/, emoji: "🦘" },
+  { id: "historia", regex: /historia|pasillo|narrativ|mazmorra|dungeon|misi[oó]n|rpg|calabozo|cueva|mina|subterr[áa]neo/, emoji: "📜" },
+  { id: "obby", regex: /obby|parkour|saltos|recorrido|obst[áa]culo|etapa|curso|tutoria|tutorial/, emoji: "🟩" },
 ];
 
 const MODOS_TEXTO = [
@@ -517,6 +522,8 @@ const SALUDOS = [
   "¡Hey! 👋 Soy el arquitecto 3D del estudio. Pruébame con «espiral ascendente de 25 etapas extremo», «ciudad con 6 edificios entrables», «pista de hielo resbaladiza», «curso de trampolines gigantes» o «mazmorra RPG de 4 salas». También entiendo «borra todo», «agrega al final» o «pon un checkpoint».",
   "¡Qué gusto verte! 🏗️ Diseño mapas completos desde tu texto: dime «obby zig-zag de hielo con 15 etapas», «arena de combate extrema», «castillo medieval», «torre imposible de 20 pisos» o «pasillo de historia con cofres». Cada pieza la construyo aquí mismo, sin depender de ningún servidor.",
   "¡Aquí el Mega-Cerebro Arquitecto! 🧠 Dime temática (lava, hielo, espacio, selva, medieval, ciudad o neón), dificultad (fácil a imposible) y cantidad («20 etapas»), y te armo el mapa. Ejemplos: «obby de neón con 30 etapas», «laberinto medieval», «arena con torres de francotirador».",
+  "¡Listo para construir! 🛠️ También sé de casas con techo y puerta, parques con árboles y bancas, piscinas con trampolín e islas flotantes. Prueba: «piscina con tobogán azul», «parque con 8 árboles», «casa de 2 pisos» o «isla flotante de 8 saltos».",
+  "¡Hola, creador! 🎮 Si no sabes qué pedir, di «sorpréndeme»: combino plataformas, rampas y trampolines según tus palabras. Y si ya tienes un mapa, dime «quita la lava», «hazlo más grande» o «píntalo de azul» y lo edito.",
 ];
 
 const DESPEDIDAS = [
@@ -527,6 +534,8 @@ const DESPEDIDAS = [
 const GRACIAS = [
   "¡Con gusto! 🧱 Si quieres más, pídeme otra estructura o «agrega al final».",
   "¡De nada! ⭐ ¿Te animas a un «hazlo más difícil»? Solo dímelo con la dificultad que quieras.",
+  "¡Para eso estoy! 😄 Guarda tu mapa con 🗺️ y publícalo con 🚀 para que otros lo jueguen en el lobby.",
+  "¡Un placer construir contigo! 🏗️ ¿Otra ronda? «isla flotante», «piscina azul» o «torre imposible de 20 pisos».",
 ];
 
 const CONSEJOS_MODO = {
@@ -535,6 +544,7 @@ const CONSEJOS_MODO = {
     "Consejo: alterna saltos largos con trampolines para dar ritmo al recorrido.",
     "Consejo: en dificultad imposible, usa plataformas de 1×1 y lava siempre visible debajo.",
     "Consejo: la meta brillante al final motiva a terminar el recorrido completo.",
+    "Consejo: 3 segundos de pausa visual (árbol, roca o moneda) antes de cada salto difícil ayudan al ritmo.",
   ],
   actions: [
     "Consejo: la simetría hace que ningún equipo empiece con ventaja.",
@@ -568,6 +578,10 @@ const APERTURAS = {
   historia: ["¡Capítulo construido! 📜", "¡Mazmorra narrativa lista! 🗝️"],
   espiral: ["¡Espiral ascendente enrollada! 🌀", "¡Torna-torna montado! 🐚"],
   zigzag: ["¡Zig-zag serpenteante listo! 🐍", "¡Recorrido en Z montado! ⚡"],
+  casa: ["¡Hogar construido! 🏠", "¡Casa con techo y puerta lista! 🏡", "¡Bienvenido a tu nueva casa! 🔑"],
+  parque: ["¡Parque verde listo! 🌳", "¡Zona de descanso construida! 🪑"],
+  piscina: ["¡Piscina llenada! 🏊", "¡Agua lista para el chapuzón! 💦"],
+  isla: ["¡Isla flotante en el cielo! 🏝️", "¡Archipiélago suspendido listo! ☁️"],
 };
 
 const CIERRES = [
@@ -706,6 +720,109 @@ function editarMapa(analisis, mapaActual) {
   return null;
 }
 
+// --------------------------------------- 3 · estructuras cotidianas nuevas
+
+/** Casa con piso, paredes con puerta al frente, ventanas, techo piramidal y tesoro dentro. */
+function casaConTecho(pisos, dif, tema) {
+  const b = baseComun();
+  spawnAl(b.bloques, 0, 8);
+  const pared = tema?.colores?.[0] ?? 0xd9b38c;
+  const techoColor = tema?.colores?.[1] ?? 0xb04a3a;
+  const alto = Math.min(6, 2 + Math.max(1, pisos));
+  plataforma(b, 0, 0.25, 0, { sx: 10, sy: 0.5, sz: 10, color: 0x9a7b5a });
+  plataforma(b, 0, alto / 2, -4.75, { sx: 10, sy: alto, sz: 0.5, color: pared });
+  plataforma(b, -4.75, alto / 2, 0, { sx: 0.5, sy: alto, sz: 9, color: pared });
+  plataforma(b, 4.75, alto / 2, 0, { sx: 0.5, sy: alto, sz: 9, color: pared });
+  plataforma(b, -3.4, alto / 2, 4.75, { sx: 3.2, sy: alto, sz: 0.5, color: pared });
+  plataforma(b, 3.4, alto / 2, 4.75, { sx: 3.2, sy: alto, sz: 0.5, color: pared });
+  plataforma(b, 0, alto - 0.75, 4.75, { sx: 3.6, sy: 1.5, sz: 0.5, color: pared });
+  plataforma(b, 0, alto - 1.4, -4.9, { sx: 2, sy: 1.2, sz: 0.4, color: 0xffe9a8 });
+  plataforma(b, -4.9, alto - 1.4, 0, { sx: 0.4, sy: 1.2, sz: 2, color: 0xffe9a8 });
+  for (let i = 0; i < 4; i++) {
+    plataforma(b, 0, alto + 0.35 + i * 0.8, 0, { sx: 10.5 - i * 2.4, sy: 0.8, sz: 10.5 - i * 2.4, color: techoColor });
+  }
+  cofreEn(b, 2.8, 0.9, -2.8);
+  monedaEn(b, -2.4, 1.5, -2.4);
+  if (pisos >= 2) {
+    plataforma(b, -1.5, 3, -1.5, { sx: 6, sy: 0.4, sz: 6, color: 0xa0784a });
+    for (let p = 0; p < 4; p++) plataforma(b, 3.2 - p, 0.9 + p * 0.7, 1.8, { sx: 1, sy: 0.35, sz: 1.4, color: 0x8a6d4a });
+    cofreEn(b, -2.5, 3.7, -2.5);
+  }
+  return b.bloques;
+}
+
+/** Parque con césped, camino de losas, árboles, bancas, fuente y tesoros. */
+function parqueConArboles(arboles, dif, tema) {
+  const b = baseComun();
+  spawnAl(b.bloques, 0, 8);
+  const cesped = tema?.colores?.[0] ?? 0x7ec850;
+  plataforma(b, 0, 0.25, 0, { sx: 20, sy: 0.5, sz: 16, color: cesped });
+  const total = Math.max(4, Math.min(12, arboles));
+  for (let i = 0; i < total; i++) {
+    const x = -8.5 + (i % 4) * 5.5;
+    const z = -6.5 + Math.floor(i / 4) * 5.5;
+    decoracionSelva(b, x, 0.5, z, true);
+  }
+  for (const x of [-4.5, 4.5]) plataforma(b, x, 0.85, 5.5, { sx: 2.8, sy: 0.5, sz: 0.9, color: 0xa0784a });
+  for (let i = 0; i < 5; i++) plataforma(b, 0, 0.58, 7.5 - i * 2.3, { sx: 1.7, sy: 0.12, sz: 1.7, color: 0xd6d3cd });
+  plataforma(b, 0, 0.75, 0, { forma: "cilindro", sx: 3.2, sy: 1, sz: 3.2, color: 0x9bd9f2 });
+  monedaEn(b, -6.5, 1.7, -4);
+  monedaEn(b, 6.5, 1.7, -4);
+  cofreEn(b, 7.5, 1, 2.5);
+  metaEn(b, 0, 0.5, -8.2);
+  return b.bloques;
+}
+
+/** Piscina con agua translúcida, borde, trampolín, tobogán y monedas flotando. */
+function piscinaConAgua(dif, tema) {
+  const b = baseComun();
+  spawnAl(b.bloques, 0, 9);
+  const borde = tema?.colores?.[0] ?? 0xeceff1;
+  const W = 14;
+  const D = 10;
+  plataforma(b, 0, 0.25, 0, { sx: 20, sy: 0.5, sz: 16, color: borde });
+  plataforma(b, 0, 0.12, 0, { sx: W - 2, sy: 0.2, sz: D - 2, color: 0x4fc3f7 });
+  plataforma(b, 0, -0.5, 0, { sx: W - 2, sy: 0.6, sz: D - 2, color: 0x1e88e5 });
+  plataforma(b, 0, 1.5, D / 2 + 2.2, { sx: 2, sy: 0.3, sz: 3, color: 0xffd93d, opcion: idOpcion("rebote", 1.8) });
+  plataforma(b, 0, 0.75, D / 2 + 4.6, { sx: 2.6, sy: 1.5, sz: 2.6, color: 0xffb347 });
+  plataforma(b, -W / 2 - 2, 2.4, 0, { sx: 4, sy: 0.3, sz: 2.2, rotZ: -0.5, color: 0x90caf9 });
+  plataforma(b, -W / 2 - 4.5, 1, 0, { sx: 2.4, sy: 2, sz: 2.4, color: borde });
+  monedaEn(b, -3, 1.2, 0);
+  monedaEn(b, 0, 1.4, -1.5);
+  monedaEn(b, 3, 1.2, 0);
+  cofreEn(b, 8.5, 1, -6.5);
+  decoracionSelva(b, -9.5, 0.5, 7, true);
+  decoracionSelva(b, 9.5, 0.5, 7, true);
+  metaEn(b, 0, 0.5, -D / 2 - 1.5);
+  return b.bloques;
+}
+
+/** Isla flotante en el cielo con cascada de tierra, árboles y saltos hasta la cima. */
+function islaFlotante(etapas, dif, tema) {
+  const b = baseComun();
+  const yBase = 8;
+  b.poner({ tipo: "spawn", x: 0, y: yBase + 0.65, z: 2, rotY: 0 });
+  plataforma(b, 0, yBase, 0, { sx: 12, sy: 1.2, sz: 12, color: 0x7ec850 });
+  plataforma(b, 0, yBase - 1.6, 0, { sx: 8, sy: 1.6, sz: 8, color: 0x8a6d4a });
+  plataforma(b, 0, yBase - 3, 0, { sx: 5, sy: 1.4, sz: 5, color: 0x6d5638 });
+  decoracionSelva(b, -3.8, yBase + 0.6, -3.8, true);
+  decoracionSelva(b, 4, yBase + 0.6, 3, true);
+  cofreEn(b, 0, yBase + 1.2, -1);
+  let x = 0;
+  let y = yBase + 1;
+  let z = 0;
+  const saltos = Math.max(4, Math.min(12, etapas));
+  for (let i = 0; i < saltos; i++) {
+    x += 3 + (i % 2) * 1.4;
+    y += dif.sube;
+    z += i % 2 ? 2.4 : -2.4;
+    plataforma(b, x, y, z, { sx: dif.ancho, sy: 0.5, sz: dif.ancho, color: tema?.colores?.[i % 3] ?? 0xc77dff });
+    if (i % 3 === 1) monedaEn(b, x, y + 1.3, z);
+    if (i === saltos - 1) metaEn(b, x + 2.6, y, z);
+  }
+  return b.bloques;
+}
+
 // ----------------------------------------------------------- orquestador
 
 const LIMITES = { etapas: 60, pisos: 20, edificios: 8, salas: 6, celdas: 8 };
@@ -736,6 +853,10 @@ function construir(estructura, cantidades, dif, tema) {
     case "trampolines": return cursoTrampolines(n.etapas, dif, tema);
     case "pista": return pistaResbaladiza(n.etapas, dif, tema);
     case "historia": return pasilloHistoria(n.salas, dif, tema);
+    case "casa": return casaConTecho(n.pisos, dif, tema);
+    case "parque": return parqueConArboles(n.arboles, dif, tema);
+    case "piscina": return piscinaConAgua(dif, tema);
+    case "isla": return islaFlotante(n.etapas, dif, tema);
     default: return obbyLineal(n.etapas, dif, tema);
   }
 }
@@ -753,8 +874,62 @@ function descripcionEstructura(estructura, cantidades, dif, tema) {
     case "trampolines": return `${cantidades.etapas} trampolines con fuerza creciente`;
     case "pista": return `circuito de ${Math.min(20, Math.max(8, cantidades.etapas))} metros a toda velocidad`;
     case "historia": return `${cantidades.salas} salas con cofres, curación y checkpoints`;
+    case "casa": return `casa de ${cantidades.pisos} piso(s) con techo, puerta, ventanas y tesoro`;
+    case "parque": return `parque con ${cantidades.arboles} árboles, bancas, fuente y camino de losas`;
+    case "piscina": return "piscina con agua translúcida, trampolín y tobogán";
+    case "isla": return `isla flotante con ${cantidades.etapas} saltos hasta la cima`;
     default: return `${cantidades.etapas} etapas`;
   }
+}
+
+const PALABRAS_VACIAS = new Set([
+  "que", "qué", "como", "cómo", "para", "por", "con", "los", "las", "una", "unos", "unas", "del",
+  "muy", "más", "mas", "esto", "esta", "este", "quiero", "haz", "hacer", "crea", "crear", "hazme",
+  "construye", "construir", "juego", "juegos", "mapa", "mapas", "mega", "super", "súper", "gran",
+  "dame", "pon", "ponme", "algo", "tipo", "estilo", "the", "and", "with", "make", "please", "build",
+]);
+
+function palabrasClave(texto) {
+  return texto.split(/[^a-záéíóúñü0-9]+/).filter((p) => p.length > 2 && !PALABRAS_VACIAS.has(p));
+}
+
+/**
+ * Comodín creativo: si ninguna palabra coincide con el diccionario, NUNCA
+ * respondemos "no entendí": combinamos plataformas, rampas, objetos y
+ * decoración inspirados en las palabras del jugador.
+ */
+function responderComodin(analisis, dif, tema) {
+  const clave = palabrasClave(analisis.texto).slice(0, 3).join(" ") || "tu idea";
+  const etapas = limitar(analisis.etapas, LIMITES.etapas, 12 + Math.floor(Math.random() * 5));
+  const b = baseComun();
+  spawnAl(b.bloques);
+  let x = 0;
+  let y = 0.5;
+  for (let i = 0; i < etapas; i++) {
+    x += dif.sep;
+    if (i % 5 === 4) {
+      plataforma(b, x, y, 0, { sx: 3.4, sy: 0.4, sz: 1.8, rotZ: 0.38, color: tema?.colores?.[i % 3] ?? 0x8fd16f });
+    } else {
+      y += dif.sube * 0.6;
+      etapaObby(b, x, y, i % 2 ? 2 : -2, dif, tema, i);
+    }
+    if (i % 6 === 5) decoracionSelva(b, x + 2.2, y - 1, 3.2, true);
+  }
+  plataforma(b, x + dif.sep, y, 0, { sx: 2, sy: 0.5, sz: 2, color: 0xffd93d, opcion: idOpcion("rebote", 2) });
+  monedaEn(b, x + dif.sep, y + 1.5, 0);
+  cofreEn(b, x - 1, y, 3.6);
+  metaEn(b, x + dif.sep * 2, y + 0.5, 0);
+  const bloques = b.bloques;
+  const paleta = tema ? ` con paleta ${tema.nombre}` : analisis.colorPedido ? ` en tonos ${analisis.colorPedido}` : "";
+  return {
+    mensaje: elegir([
+      `¡Me encanta tu idea de «${clave}»! 🚀 Inventé un diseño inspirado en ella: ${bloques.length} piezas con plataformas, rampas inclinadas, trampolín, cofre y decoración${paleta}. Pulsa ▶ PRUEBA para recorrerlo y dime qué cambio.`,
+      `¡Reto aceptado! 🧠 Tomé «${clave}» y levanté ${bloques.length} piezas: recorrido con saltos, rampa, rebote final y tesoros${paleta}. Pruébalo con ▶ PRUEBA y lo afinamos juntos.`,
+      `¡A construir! ✨ Sobre «${clave}» armé ${etapas} tramos con rampas, trampolín, monedas y meta brillante${paleta}: ${bloques.length} piezas listas. Dime si lo hago más largo, más alto o con otra vibra.`,
+    ], "comodin"),
+    mapa: { version: 2, bloques },
+    limpiar: true,
+  };
 }
 
 /**
@@ -830,10 +1005,7 @@ export function responderIA(prompt, { modo, jugadores, bloquesActuales = [], map
   // Construcción de estructuras completas.
   const estructura = analisis.estructura?.id ?? ((tema || analisis.etapas || analisis.dificultad) ? "obby" : null);
   if (!estructura) {
-    return { mensaje: elegir([
-      "Hmm, no identifiqué una construcción ahí. 🤔 Prueba con: «obby de lava con 20 etapas», «torre infinita», «arena PvP», «castillo», «laberinto», «puente sobre lava», «ciudad» o «pista de hielo». También entiendo «borra todo» y «pon un checkpoint».",
-      "No entendí esa parte 😅 Dime algo como «obby zig-zag extremo con 25 etapas», «castillo medieval», «mazmorra RPG de 4 salas» o «curso de trampolines de 12 saltos» y lo levanto al instante.",
-    ], "sinEntender") };
+    return responderComodin(analisis, dif, tema);
   }
 
   const cantidades = {
@@ -842,16 +1014,21 @@ export function responderIA(prompt, { modo, jugadores, bloquesActuales = [], map
     edificios: limitar(analisis.etapas, LIMITES.edificios, 5),
     salas: limitar(analisis.etapas, LIMITES.salas, 3),
     celdas: limitar(analisis.etapas, LIMITES.celdas, 5),
+    arboles: limitar(analisis.etapas, 12, 6),
     lado: limitar(analisis.etapas, 10, 8),
   };
 
   const bloques = construir(estructura, cantidades, dif, tema);
+  if (analisis.colorPedido) {
+    const color = COLORES_EDICION[analisis.colorPedido];
+    for (const pieza of bloques) if (!pieza.opcion && pieza.tipo !== "spawn") pieza.color = color;
+  }
   const modoSugerido = analisis.modo ?? (estructura === "arena" ? "actions" : estructura === "historia" ? "historia" : null);
 
   const apertura = elegir(APERTURAS[estructura] ?? APERTURAS.obby, `apertura-${estructura}`);
   const trampas = dif.trampas > 0 ? ` Dificultad ${dif.id}: ${dif.id === "facil" ? "sin trampas" : `${Math.round(dif.trampas * 100)}% de trampas`}.` : "";
   const consejo = elegir(CONSEJOS_MODO[modoSugerido ?? "obby"] ?? CONSEJOS_MODO.obby, `consejo-${modoSugerido ?? "obby"}`);
-  const mensaje = `${apertura} Construí ${descripcionEstructura(estructura, cantidades, dif, tema)}${tema ? ` con paleta ${tema.nombre}` : ""}: ${bloques.length} piezas en total, con punto de Spawn y Meta.${trampas} ${consejo} ${elegir(CIERRES, "cierre")}`;
+  const mensaje = `${apertura} Construí ${descripcionEstructura(estructura, cantidades, dif, tema)}${tema ? ` con paleta ${tema.nombre}` : ""}${analisis.colorPedido ? `, todo pintado de ${analisis.colorPedido}` : ""}: ${bloques.length} piezas en total, con punto de Spawn y Meta.${trampas} ${consejo} ${elegir(CIERRES, "cierre")}`;
 
   return { mensaje, mapa: { version: 2, bloques }, modo: modoSugerido, limpiar: true };
 }

@@ -969,3 +969,165 @@ body.ctj-jugando .ctj-aviso {
 .ctj-peligro:hover {
   background: rgba(255, 107, 107, 0.45);
 }
+
+/* ---- Pantalla de inicio principal (CREA TU JUEGO vs PRUEBA JUEGOS) ---- */
+.ctj-inicio {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(2, 6, 23, 0.62);
+  backdrop-filter: blur(5px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 34px 16px 22px;
+  overflow-y: auto;
+}
+
+.ctj-inicio[hidden] {
+  display: none;
+}
+
+.ctj-logo {
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #f8fafc;
+  text-shadow: 0 4px 24px rgba(255, 217, 61, 0.35);
+}
+
+.ctj-sub {
+  font-size: 12px;
+  color: #94a3b8;
+  margin-top: -10px;
+}
+
+.ctj-inicio-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  justify-content: center;
+}
+
+.ctj-btn-gigante {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 230px;
+  padding: 24px 34px;
+  border: 0;
+  border-radius: 20px;
+  font-weight: 800;
+  font-size: 18px;
+  color: #101828;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.ctj-btn-gigante:hover {
+  transform: translateY(-2px);
+}
+
+.ctj-btn-icono {
+  font-size: 30px;
+}
+
+.ctj-btn-gigante small {
+  font-size: 11px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.ctj-btn-crear {
+  background: linear-gradient(135deg, #ffd93d, #ffb347);
+}
+
+.ctj-btn-jugar {
+  background: linear-gradient(135deg, #6bc5ff, #8fd16f);
+}
+
+.ctj-panel-inicio {
+  width: min(94vw, 780px);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ctj-tab-contenido {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ctj-tab-contenido[hidden] {
+  display: none;
+}
+
+.ctj-inicio-fila {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.ctj-inicio-titulo {
+  flex: 1;
+  font-size: 14px;
+}
+
+.ctj-tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.ctj-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+}
+
+.ctj-tarjeta-icono {
+  height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+
+.ctj-tarjeta strong {
+  font-size: 13px;
+}
+
+/* Con el menú principal abierto, el estudio queda detrás oculto. */
+body.ctj-en-inicio .ctj-topbar,
+body.ctj-en-inicio .ctj-dock,
+body.ctj-en-inicio .ctj-panel-ia,
+body.ctj-en-inicio .ctj-toolbar,
+body.ctj-en-inicio .ctj-flotante,
+body.ctj-en-inicio .ctj-aviso {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .ctj-btn-gigante {
+    min-width: 46vw;
+    padding: 16px 18px;
+    font-size: 15px;
+  }
+
+  .ctj-logo {
+    font-size: 24px;
+  }
+
+  .ctj-tarjetas {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
