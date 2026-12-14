@@ -52,6 +52,14 @@ async function boot() {
   });
   const knobs = new EventKnobs(world, player, hud);
 
+  const audio = new AudioContext();
+  const master = audio.createGain();
+  master.connect(audio.destination);
+  const music = audio.createGain();
+  music.connect(master);
+  let volumenMaestro = 0.8;
+  const aplicarVolumen = () => (master.gain.value = engine?.pausado ? 0 : volumenMaestro);
+
   const engine = new MotorJuego({ sdk, renderer, camera, world, player, hud, knobs });
   const menu = new Menu({
     sdk,
@@ -63,6 +71,11 @@ async function boot() {
   sdk.auth.onUserChanged((user) => hud.setUser(user));
   hud.setUser(sdk.auth.getUser());
 
+  sdk.settings.listen("master_volume", (value) => {
+    volumenMaestro = Number(value) / 100 || 0;
+    aplicarVolumen();
+  });
+  sdk.settings.listen("music_volume", (value) => (music.gain.value = Number(value) / 100 || 0));
   sdk.settings.listen("graphics_quality", (value) => world.setQuality(value, renderer));
   sdk.settings.listen("camera_sensitivity", (value) => (player.sensitivity = Number(value) || 1));
   sdk.settings.triggerAll();
@@ -71,10 +84,12 @@ async function boot() {
   sdk.ads.onBreakStart(() => {
     engine.pausado = true;
     player.frozen = true;
+    aplicarVolumen();
   });
   sdk.ads.onBreakEnd(() => {
     engine.pausado = false;
     player.frozen = engine.estado === "edicion";
+    aplicarVolumen();
   });
 
   bindDesktopControls(player, renderer.domElement);
