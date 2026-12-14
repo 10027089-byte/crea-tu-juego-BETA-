@@ -16,18 +16,17 @@
 import { contarOpciones, buscarOpciones, CATEGORIAS } from "./opciones";
 import { listaModos, rangoJugadores, sujetarJugadores } from "./modos";
 import { PIEZAS } from "./game";
+import { responderIA } from "./ia";
 
 const CLAVE_CREDITOS = "ctj-creditos-ia";
 const GAP = 8;
 
-/** Servicio propio del desarrollador que genera las piezas (Cloudflare Worker). */
-const URL_IA = "https://ia-boxity.10027089.workers.dev";
-
-/** Planes de Créditos IA que se pagan con Gems de Boxity (Legion.SDK.bux). */
-const PLANES = [
-  { id: "creditos-100", nombre: "Bolsa Inicial", creditos: 100, gems: 50 },
-  { id: "creditos-500", nombre: "Bolsa Pro", creditos: 500, gems: 200 },
-  { id: "creditos-2000", nombre: "Bolsa Mega", creditos: 2000, gems: 650 },
+/** Sugerencias rápidas para probar el Mega-Cerebro Arquitecto con un clic. */
+const SUGERENCIAS = [
+  "🌋 Obby de Lava 20 etapas",
+  "🗼 Torre Infinita",
+  "⚔️ Arena PvP",
+  "🏰 Castillo",
 ];
 
 const CATEGORIAS_DOCK = [
@@ -68,7 +67,6 @@ export class Menu {
     this._construirDock();
     this._construirFlotantes();
     this._construirIA();
-    this._construirTienda();
     this._evitarAreasBoxity();
     this.ganarCreditos(0);
 
@@ -105,17 +103,7 @@ export class Menu {
   ganarCreditos(n) {
     this._creditos += n;
     localStorage.setItem(CLAVE_CREDITOS, String(this._creditos));
-    this.contadorCreditos.textContent = `${this._creditos} Créditos IA`;
-  }
-
-  gastarCreditos(n) {
-    if (this._creditos < n) {
-      this.hud.toast("Te faltan Créditos IA: abre 💎 Planes");
-      this.abrirTienda();
-      return false;
-    }
-    this.ganarCreditos(-n);
-    return true;
+    if (n > 0) this.hud.toast(`+${n} Créditos IA`);
   }
 
   // ------------------------------------------------- barra superior delgada
@@ -382,7 +370,7 @@ export class Menu {
     this.panelIA = panel;
 
     const cabecera = el("div", "ctj-ia-cabecera");
-    cabecera.append(el("strong", null, "🤖 IA Ayudadora"));
+    cabecera.append(el("strong", null, "🧠 IA Arquitecta 3D"));
     const plegar = el("button", "ctj-ia-plegar", "＞＜");
     plegar.type = "button";
     plegar.title = "Plegar / desplegar el chat";
@@ -394,8 +382,20 @@ export class Menu {
     panel.append(cabecera);
 
     this.mensajes = el("div", "ctj-mensajes");
-    this.mensajes.append(this._burbujaIA("Gratis en la Beta: pídeme construcciones o reglas, «obby con lava y checkpoints», «arena con muros»…"));
+    this.mensajes.append(this._burbujaIA("¡Hola! Soy tu Mega-Cerebro Arquitecto 3D, gratis en la Beta. Pídeme «obby de lava con 20 etapas imposible», «torre infinita de 12 pisos», «arena PvP», «castillo» o «laberinto». También entiendo «borra todo», «agrega al final» y «pon un checkpoint»."));
     panel.append(this.mensajes);
+
+    const sugerencias = el("div", "ctj-sugerencias");
+    for (const texto of SUGERENCIAS) {
+      const boton = el("button", "ctj-sugerencia", texto);
+      boton.type = "button";
+      boton.addEventListener("click", () => {
+        this.entradaIA.value = texto;
+        this.enviarPrompt();
+      });
+      sugerencias.append(boton);
+    }
+    panel.append(sugerencias);
 
     const fila = el("div", "ctj-fila-ia");
     this.entradaIA = el("textarea", "ctj-entrada");
@@ -413,15 +413,6 @@ export class Menu {
     fila.append(this.entradaIA, enviar);
     panel.append(fila);
 
-    const pie = el("div", "ctj-ia-pie");
-    this.contadorCreditos = el("div", "hud-button ctj-creditos", `${this._creditos} Créditos IA`);
-    this.botonPlanes = el("button", "hud-button hud-shop ctj-gems");
-    this.botonPlanes.type = "button";
-    this.botonPlanes.textContent = "💎 Planes";
-    this.botonPlanes.addEventListener("click", () => this.abrirTienda());
-    pie.append(this.contadorCreditos, this.botonPlanes);
-    panel.append(pie);
-
     this.root.append(panel);
   }
 
@@ -431,8 +422,8 @@ export class Menu {
     return burbuja;
   }
 
-  /** La IA Ayudadora es GRATIS durante la Beta: sin costo de créditos. */
-  async enviarPrompt() {
+  /** El Mega-Cerebro Arquitecto (ia.js) es local y GRATIS en la Beta. */
+  enviarPrompt() {
     const prompt = this.entradaIA.value.trim();
     if (!prompt) return;
     this.entradaIA.value = "";
@@ -441,160 +432,24 @@ export class Menu {
     usuario.textContent = prompt;
     this.mensajes.append(usuario);
 
-    let respuesta = null;
     try {
-      const response = await fetch(URL_IA, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prompt,
-          modo: this.engine.modo.id,
-          maxJugadores: this.engine.jugadores,
-          piezasActuales: this.engine.aJSON().bloques,
-        }),
-        signal: AbortSignal.timeout(15_000),
+      const respuesta = responderIA(prompt, {
+        modo: this.engine.modo.id,
+        jugadores: this.engine.jugadores,
+        bloquesActuales: this.engine.aJSON().bloques,
       });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      respuesta = await response.json();
+      if (respuesta.mapa && Array.isArray(respuesta.mapa.bloques)) {
+        const cargados = this.engine.cargarMapa(respuesta.mapa, { limpiar: respuesta.limpiar !== false });
+        if (respuesta.modo && respuesta.modo !== this.engine.modo.id) this.setModo(respuesta.modo);
+        this.mensajes.append(this._burbujaIA(respuesta.mensaje || `Listo: ${cargados} piezas en el mapa.`));
+      } else {
+        this.mensajes.append(this._burbujaIA(respuesta.mensaje || "…"));
+      }
     } catch (error) {
       console.warn("[ia]", error?.message ?? error);
-    }
-
-    if (respuesta && Array.isArray(respuesta.piezas) && respuesta.piezas.length) {
-      const cargados = this.engine.cargarPiezasIA(respuesta.piezas);
-      this.mensajes.append(this._burbujaIA(respuesta.mensaje || `Listo: ${cargados} piezas en el mapa.`));
-    } else {
-      // Sin respuesta del servicio (preview sin red, worker frío…): generador local.
-      const { mapa, modo, resumen } = this._generarMapa(prompt);
-      const cargados = this.engine.cargarMapa(mapa);
-      if (modo) this.setModo(modo);
-      this.mensajes.append(this._burbujaIA(`${respuesta?.mensaje ?? ""} ${resumen} Cargué ${cargados} piezas (generador local).`.trim()));
+      this.mensajes.append(this._burbujaIA("Ups, esa idea me trastornó 😅 Prueba con otra frase: «obby de lava con 20 etapas»."));
     }
     this.mensajes.scrollTop = this.mensajes.scrollHeight;
-  }
-
-  /**
-   * La IA Ayudadora (beta local): convierte el prompt en un mapa JSON de
-   * piezas, incluyendo un pad de SpawnLocation al inicio del recorrido.
-   */
-  _generarMapa(prompt) {
-    const texto = prompt.toLowerCase();
-    const color = this._colorDe(texto) ?? 0x8fd16f;
-    const bloques = [];
-    const push = (datos) => bloques.push(datos);
-
-    const conCheckpoints = /checkpoint|chequeo|guardar/.test(texto) || /obby/.test(texto);
-    const conLava = /lava|fuego|pinchos|peligro/.test(texto);
-    const conMonedas = /moneda|gema|coin|dinero/.test(texto);
-    const conTrampolines = /trampol[ií]n|rebote|salto/.test(texto);
-    const modo = /obby/.test(texto) ? "obby" : /arena|pelea|lucha|combate/.test(texto) ? "actions" : /historia|narrativ/.test(texto) ? "historia" : /rpg|misi[óo]n/.test(texto) ? "rpg" : /solo|single/.test(texto) ? "single" : null;
-
-    const lavaId = conLava ? this._idOpcion("lava", 1) : null;
-    const reboteId = conTrampolines ? this._idOpcion("rebote", 1.75) : null;
-    const checkpointId = conCheckpoints ? this._idOpcion("checkpoint", 1) : null;
-    const monedaId = conMonedas ? this._idOpcion("moneda", 1) : null;
-    const metaId = this._idOpcion("meta", 1);
-
-    const escalones = Number(texto.match(/(\d+)\s*(escal|paso|nivel)/)?.[1]) || 6;
-
-    bloques.push({ forma: "spawn", x: 0, y: 0.15, z: 0, rotY: 0 });
-
-    if (/muro|pared|arena|recinto/.test(texto)) {
-      const largo = Number(texto.match(/(\d+)\s*(largo|metros|bloques)/)?.[1]) || 8;
-      for (let i = -largo; i <= largo; i += 2) {
-        push({ x: i, y: 0.5, z: -largo, sx: 2, sy: 1, sz: 1, color, opcion: i % 6 === 0 ? lavaId : null });
-        push({ x: i, y: 0.5, z: largo, sx: 2, sy: 1, sz: 1, color });
-      }
-      for (let j = -largo + 2; j < largo; j += 2) {
-        push({ x: -largo, y: 0.5, z: j, sx: 1, sy: 1, sz: 2, color });
-        push({ x: largo, y: 0.5, z: j, sx: 1, sy: 1, sz: 2, color });
-      }
-      for (let k = 0; k < 4; k++) push({ x: (k - 1.5) * 4, y: 0.25, z: 0, sx: 2, sy: 0.5, sz: 2, color: 0xffd93d, opcion: reboteId });
-    } else {
-      for (let i = 0; i < escalones; i++) {
-        const x = i * 3;
-        const y = 0.5 + i * 1.5;
-        push({ x, y, z: 0, color });
-        if (conLava && i > 0) push({ x, y: y - 1.5, z: 3, sx: 2, sy: 0.5, sz: 2, color: 0xff5722, opcion: lavaId });
-        if (conTrampolines && i % 2 === 1) push({ x: x + 3, y: y + 0.25, z: 0, sx: 2, sy: 0.5, sz: 2, color: 0xffd93d, opcion: reboteId });
-        if (conMonedas) push({ x: x + 1.5, y: y + 1, z: 0, forma: "esfera", color: 0xf5b920, opcion: monedaId });
-        if (conCheckpoints && i > 0 && i % 3 === 0) push({ x, y: y + 1, z: -3, color: 0x40e0d0, opcion: checkpointId });
-      }
-      push({ x: escalones * 3, y: 0.5 + escalones * 1.5, z: 0, color: 0xffffff, opcion: metaId });
-    }
-
-    const resumen = `Mapa ${this._nombreColor(color)} de ${escalones} tramos${conLava ? " con lava" : ""}${conCheckpoints ? ", checkpoints" : ""}${conMonedas ? " y monedas" : ""}, con punto de Spawn.`;
-    return { mapa: { version: 2, bloques }, modo, resumen };
-  }
-
-  _colorDe(texto) {
-    const COLORES = {
-      rojo: 0xff6b6b, azul: 0x6bc5ff, verde: 0x8fd16f, amarillo: 0xffd93d, naranja: 0xffb347,
-      morado: 0xc77dff, rosa: 0xff9ff3, blanco: 0xf1f5f9, negro: 0x1e293b, gris: 0x94a3b8,
-      marron: 0xa0784a, dorado: 0xf5b920, turquesa: 0x40e0d0, lava: 0xff5722, hielo: 0x9bd9f2,
-    };
-    for (const [nombre, hex] of Object.entries(COLORES)) {
-      if (texto.includes(nombre)) return hex;
-    }
-    return null;
-  }
-
-  _nombreColor(hex) {
-    const NOMBRES = {
-      0xff6b6b: "rojo", 0x6bc5ff: "azul", 0x8fd16f: "verde", 0xffd93d: "amarillo", 0xffb347: "naranja",
-      0xc77dff: "morado", 0xff9ff3: "rosa", 0xf1f5f9: "blanco", 0x1e293b: "negro", 0x94a3b8: "gris",
-      0xa0784a: "marrón", 0xf5b920: "dorado", 0x40e0d0: "turquesa", 0xff5722: "lava", 0x9bd9f2: "hielo",
-    };
-    return NOMBRES[hex] ?? "personalizado";
-  }
-
-  _idOpcion(tipo, fuerza) {
-    const encontrada = buscarOpciones({ texto: tipo, limite: 1200 }).find(
-      (opcion) => opcion.tipo === tipo && Math.abs((opcion.params?.fuerza ?? 1) - fuerza) < 0.13,
-    );
-    return encontrada?.id ?? null;
-  }
-
-  // ---------------------------------------------------------- tienda modal
-
-  _construirTienda() {
-    const fondo = el("div", "ctj-modal-fondo");
-    fondo.hidden = true;
-    const modal = el("div", "hud-panel ctj-modal");
-    modal.append(el("h2", null, "💎 Planes de Créditos IA"));
-
-    modal.append(el("p", "ctj-modal-nota", "Los planes se pagan con Gems de Boxity. Las compras se activan al publicar el juego."));
-
-    for (const plan of PLANES) {
-      const fila = el("div", "ctj-plan");
-      fila.append(
-        el("strong", null, plan.nombre),
-        el("span", null, `${plan.creditos} Créditos IA`),
-        el("span", "ctj-plan-precio", `${plan.gems} Gems`),
-      );
-      const boton = el("button", "hud-button hud-shop", "Comprar");
-      boton.type = "button";
-      boton.disabled = true;
-      boton.title = "Disponible al publicar el juego";
-      fila.append(boton);
-      modal.append(fila);
-    }
-
-    const cerrar = el("button", "hud-button hud-primary", "Cerrar");
-    cerrar.type = "button";
-    cerrar.addEventListener("click", () => (fondo.hidden = true));
-    modal.append(cerrar);
-    fondo.append(modal);
-    fondo.addEventListener("click", (event) => {
-      if (event.target === fondo) fondo.hidden = true;
-    });
-    this.modalTienda = fondo;
-    this.root.append(fondo);
-  }
-
-  abrirTienda() {
-    this.modalTienda.hidden = false;
-    this.sdk.ads.screen("panel");
   }
 
   // ------------------------------------------------------------- varios
